@@ -73,7 +73,7 @@ func ExportLogins(agent, format string, users []string) (ExportResult, error) {
 	ls := slices.DeleteFunc(slices.Clone(freshLogins()), func(l savedLogin) bool { return l.Agent != agent })
 	// the account the agent is signed in to is read from its own file: that
 	// is fresher than magpie's copy
-	if live, ok := liveLogin(agent); ok {
+	if live, ok := liveLoginAny(agent); ok {
 		at := slices.IndexFunc(ls, func(l savedLogin) bool { return sameLogin(l, live) })
 		if at < 0 {
 			ls = append(ls, live)

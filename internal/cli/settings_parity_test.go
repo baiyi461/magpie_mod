@@ -231,6 +231,7 @@ var cliForRoute = map[string]string{
 	"GET /api/ram":                         "magpie heap",
 	"POST /api/settings":                   "magpie settings set",
 	"POST /api/settings/account-discovery": "magpie accounts discovery",
+	"POST /api/accounts/discover":          "magpie accounts discover",
 	"POST /api/settings/search-api":        "magpie search",
 	"POST /api/settings/search-key":        "magpie search",
 	"POST /api/settings/search-count":      "magpie search count",
@@ -501,7 +502,6 @@ var notYet = map[string]string{
 	"GET /api/groups/saved":                      U,  // group_savings.go: what every group saved over a period, in the sidebar, the tray panel and over the Routing groups page
 	"GET /api/groups/saved/proof":                U,  // group_savings.go: how one group's saved figure was worked out, unfolded under its row on the Routing groups page
 	"GET /api/importapps":                        P,  // importapps.go
-	"GET /api/importapps/discovery":              P,  // importapps.go
 	"POST /api/importapps":                       P,  // importapps.go
 	"POST /api/import/icon":                      W,  // importlink.go
 	"POST /api/local-hosts":                      S2, // localhosts.go

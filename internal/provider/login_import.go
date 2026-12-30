@@ -471,7 +471,7 @@ func importLogins(ctx context.Context, agent string, files []string, o ImportOpt
 	haveAccess := map[string]string{}
 	loginsMu.Lock()
 	ls := readLogins()
-	if l, ok := liveLogin(agent); ok {
+	if l, ok := liveLoginAny(agent); ok {
 		ls = append(ls, l)
 	}
 	var kept []savedLogin

@@ -244,10 +244,19 @@ func googleLogins(agent string) []googleLogin {
 
 // googleSavedLogins lists an app's saved accounts, the first in use first,
 // served or not: its mover reads them to carry them over.
-func googleSavedLogins(agent string) []googleLogin {
+func googleSavedLogins(agent string) []googleLogin { return googleSavedLoginsMode(agent, false) }
+
+// googleSavedLoginsExplicit is explicit discovery for Google's own sign-in.
+func googleSavedLoginsExplicit(agent string) []googleLogin { return googleSavedLoginsMode(agent, true) }
+
+func googleSavedLoginsMode(agent string, explicit bool) []googleLogin {
+	ls := sharedLogins()
 	own, hasOwn := googleAccount{}, false
-	if agent == "gemini" {
-		own, hasOwn = geminiOwnLogin()
+	if agent == "gemini" && (explicit || hasSavedIdentityIn(ls, "gemini")) {
+		raw, ok := geminiOwnLogin()
+		if ok && (explicit || matchesSavedIdentityIn(ls, savedLogin{Agent: "gemini", User: raw.user})) {
+			own, hasOwn = raw, true
+		}
 	}
 	ownUser := ""
 	if hasOwn {

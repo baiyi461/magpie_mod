@@ -72,7 +72,7 @@ type pluggedStash struct {
 func PluginErrors() map[string]string {
 	out := map[string]string{}
 	home, cfg := homes()
-	pluggedAgents(home, builtins(home, cfg), out)
+	pluggedAgents(home, displayBuiltins(home, cfg), out)
 	return out
 }
 

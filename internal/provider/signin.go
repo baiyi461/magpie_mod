@@ -1018,7 +1018,7 @@ func addLoginAs(in *savedLogin, update bool) (using bool, err error) {
 		// the account's directory, which is not this one's (#11245)
 		l.DirMark = newClaudeDirMark()
 	}
-	live, signedIn := liveLogin(l.Agent)
+	live, signedIn := liveLoginAny(l.Agent)
 	ls := readLogins()
 	l.User = codexName(ls, l)
 	// kept apart from Claude Code, the first account too is magpie's

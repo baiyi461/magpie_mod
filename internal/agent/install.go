@@ -306,9 +306,10 @@ func toolNames(name, goos string) []string {
 // Installs is every agent magpie knows a command for that isn't on this
 // machine, in the Agents page's order, with the Node.js package manager
 // their commands run with here.
-func Installs() InstallSet {
+func Installs() InstallSet { return installsIn(All()) }
+
+func installsIn(all []*Agent) InstallSet {
 	pm, path := findPackageManager()
-	all := All()
 	set := InstallSet{
 		Agents:         installsOf(all, runtime.GOOS, pmWord(pm, path, runtime.GOOS)),
 		Catalog:        catalogOf(all, runtime.GOOS),

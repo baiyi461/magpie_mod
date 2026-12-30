@@ -9,6 +9,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/yetone/magpie/internal/agent"
 	"github.com/yetone/magpie/internal/agentplug"
 	"github.com/yetone/magpie/internal/plugin"
 	"github.com/yetone/magpie/internal/settings"
@@ -107,6 +108,12 @@ export function connect({ gateway, model }) { return { base: gateway.v1, key: ga
 	}
 
 	if err := os.MkdirAll(filepath.Join(home, ".config", "magpie-kimi"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := pluginAgentOf(dir, nil); got == nil || !got.Missing {
+		t.Fatalf("plugin listing discovered an agent without a scan: %+v", got)
+	}
+	if err := agent.ScanForDisplay(); err != nil {
 		t.Fatal(err)
 	}
 	if got := pluginAgentOf(dir, nil); got == nil || got.Missing || got.Notice != "" || got.Looks != "" {

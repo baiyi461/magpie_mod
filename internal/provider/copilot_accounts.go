@@ -219,8 +219,16 @@ type copilotLoginApp struct {
 // copilotLogins lists the Copilot accounts, the first in use first, then
 // the rest as they were added.
 func copilotLogins(cfg string) []copilotLoginApp {
-	own, _ := copilotLogin(cfg)
-	ownUser := copilotOwnUser(cfg)
+	ls := sharedLogins()
+	var own copilotApp
+	ownUser := ""
+	if hasSavedIdentityIn(ls, "copilot") {
+		own, _ = copilotLogin(cfg)
+		rawUser := copilotOwnUser(cfg)
+		if rawUser != "" && matchesSavedIdentityIn(ls, savedLogin{Agent: "copilot", User: rawUser}) {
+			ownUser = rawUser
+		}
+	}
 	var out []copilotLoginApp
 	for _, l := range sideLogins("copilot", ownUser, func(l savedLogin) bool {
 		_, ok := copilotSaved(l)

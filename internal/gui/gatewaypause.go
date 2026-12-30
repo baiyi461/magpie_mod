@@ -92,7 +92,7 @@ type pauseJSON struct {
 // pause hooks, vars for the tests: the agents connected now, whether one
 // is, and an agent's Disconnect and connect.
 var (
-	pauseWired      = func() []*agent.Agent { return wiredOf(agent.Detected()) }
+	pauseWired      = func() []*agent.Agent { return wiredOf(agent.DisplayDetected(displayAgents())) }
 	pauseIsWired    = func(a *agent.Agent) bool { return a.Wired() }
 	pauseDisconnect = func(a *agent.Agent) error { return a.Disconnect() }
 	pauseConnect    = func(a *agent.Agent) error { _, err := a.ConnectHow(); return err }

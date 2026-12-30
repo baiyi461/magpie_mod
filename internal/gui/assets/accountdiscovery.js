@@ -19,7 +19,7 @@ window.renderDiscovery = function (s, keep) {
   who.append(el("div", "name", t("Subscription accounts")),
     el("div", "sub", s.noAccountsEnv
       ? t("Off for this run: MAGPIE_NO_ACCOUNTS is set")
-      : t("Read the accounts your agents are signed in to (Claude Code, Codex, Copilot, Cursor and others: their files and the Keychain) and serve them. Off, magpie reads none of them; API-key providers work as before")));
+      : t("Scan for sign-ins from Claude Code, Codex, Copilot and Gemini CLI. Off pauses subscription accounts and keeps API-key providers working")));
   const val = el("div", "val");
   const on = !s.noAccountDiscovery && !s.noAccountsEnv;
   val.append(segs([["off", t("Off")], ["on", t("On")]], on ? "on" : "off", async (v) => {
@@ -35,6 +35,21 @@ window.renderDiscovery = function (s, keep) {
       .then((ns) => { prefs = state.settings = ns; renderSettings(); refreshAfterSync(); })
       .catch(settingsErr);
   }));
+  const scan = el("button", "btn", t("Scan for accounts"));
+  scan.disabled = !on;
+  scan.addEventListener("click", async () => {
+    scan.disabled = true;
+    try {
+      const result = await api("accounts/discover", {});
+      refreshAfterSync();
+      status(t("Subscription sign-ins found: {count}", { count: result.found }));
+    } catch (e) {
+      statusErr(e);
+    } finally {
+      scan.disabled = false;
+    }
+  });
+  val.append(scan);
   r.append(who, val);
   // sign-in pages left to a browser the user picks (max2020 on Discord)
   const o = el("div", "row pref");

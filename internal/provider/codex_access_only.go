@@ -105,7 +105,7 @@ func SetLoginAccessOnly(agent, user string, on bool) error {
 	}
 	l := ls[i]
 	if on {
-		if live, ok := liveLogin(agent); ok && (sameLogin(live, l) || sameRefresh(live.Auth, l.Auth)) {
+		if live, ok := liveLoginAny(agent); ok && (sameLogin(live, l) || sameRefresh(live.Auth, l.Auth)) {
 			return fmt.Errorf("Codex is signed in to %s, and renews its sign-in itself as it runs: switch Codex to another account first", l.User)
 		}
 		if home := codexHeldIn(l); home != "" {

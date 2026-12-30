@@ -151,9 +151,6 @@ let adding = false; // the preset sheet is open
 // a magpie://import link waiting for a yes: { provider, error, replaces }
 let importing = null;
 let importingApps = null; // the Import from other apps dialog: { sources, picks }
-let providerDiscovery = []; // only opaque fingerprints and app names, never credentials
-let discoveryAt = 0, discoveryRun = 0, discoveryPending = false;
-let discoveryIgnored = new Set(kept("discoveryIgnored", []));
 const modelFavorites = new Set(kept("modelFavorites", []));
 // A model through magpie is starred as its catalog id, which is the same in
 // every agent; the agent's own models by their value. Stars kept by value
@@ -593,7 +590,10 @@ function renderAgents() {
   self.gatewaySkewLine?.(list);
   if (!state.agents.length) {
     const e = el("div", "empty-state");
-    e.append(el("b", "", t("No agents found")), el("span", "", t("Install Claude Code, Codex, Gemini CLI, OpenCode… and magpie will list them here.")));
+    const scan = el("button", "", t("Refresh"));
+    scan.type = "button";
+    scan.onclick = () => $("#sync").click();
+    e.append(el("b", "", t("No agents found")), scan);
     list.append(e);
   }
   const { shown: used, folded } = arrangeAgents();
@@ -6347,7 +6347,6 @@ async function loadProvidersNow() {
   renderArchive();
   providersWhileFetching();
   if (view === "providers") loadUpstream();
-  discoverLocalProviders();
 }
 
 // Accounts' lists still on their way from their vendors (#541: the page no
@@ -6635,7 +6634,6 @@ function renderProviders(quiet) {
   modDraw("renderExcluded", () => import("./excluded.js"), () => renderExcluded());
   renderFileError();
   renderMovable();
-  renderProviderDiscovery();
   dialog = renderAdd() || dialog;
   if (importing) dialog = renderImport(importing);
   if (importingApps) dialog = renderImportApps(importingApps);
@@ -10745,65 +10743,9 @@ function fetchImportIcon(p, head, ed) {
   }).catch(() => note.remove());
 }
 
-// Scan off the loading path, at most once a minute; an import forces one,
-// and an older response can't bring the hint back.
-async function discoverLocalProviders(force = false) {
-  if (mode !== "window" || view !== "providers" || providers?.fileError) return;
-  if (!force && (discoveryPending || Date.now() - discoveryAt < 60000)) return;
-  const run = ++discoveryRun;
-  discoveryPending = true;
-  try {
-    const result = await api("importapps/discovery");
-    if (run !== discoveryRun) return;
-    providerDiscovery = Array.isArray(result) ? result : [];
-  } catch {
-    if (run !== discoveryRun) return;
-    providerDiscovery = []; // optional discovery must not block adding by hand
-  } finally {
-    if (run === discoveryRun) {
-      discoveryPending = false;
-      discoveryAt = Date.now();
-      renderProviderDiscovery();
-    }
-  }
-}
-
-function renderProviderDiscovery() {
-  const hint = $("#providerDiscovery"), after = $("#view-providers > .after-list");
-  const fresh = providerDiscovery.filter((c) => !discoveryIgnored.has(c.fingerprint));
-  const count = fresh.length, compact = !!providers?.providers.length;
-  hint.hidden = !count || !!providers?.fileError;
-  if (after) after.hidden = !compact || hint.hidden || adding;
-  if (hint.hidden) return;
-  hint.classList.toggle("compact", compact);
-  const parent = compact ? after : $("#view-providers");
-  if (hint.parentElement !== parent) parent.insertBefore(hint, compact ? null : $("#pvGroups") || $("#providers"));
-  $("#providerDiscoveryCount").textContent = t(count === 1 ? "Found 1 local provider configuration" : "Found {n} local provider configurations", { n: count });
-  const sources = [...new Set(fresh.map((c) => c.source))].join(" · ");
-  $("#providerDiscoverySources").textContent = sources;
-  const review = $("#reviewProviderDiscovery");
-  review.textContent = compact ? t("Import local configurations ({n})…", { n: count }) : t("Review and import…");
-  review.classList.toggle("primary", !compact);
-  review.title = sources;
-}
-$("#reviewProviderDiscovery").onclick = () => openImportApps(new Set(providerDiscovery.filter((c) => !discoveryIgnored.has(c.fingerprint)).map((c) => c.fingerprint)));
-$("#dismissProviderDiscovery").onclick = () => {
-  // Merge other windows' choices before saving, without forgetting candidates
-  // that happen to be unavailable or already imported during this scan.
-  for (const id of kept("discoveryIgnored", [])) discoveryIgnored.add(id);
-  for (const c of providerDiscovery) discoveryIgnored.add(c.fingerprint);
-  keep("discoveryIgnored", [...discoveryIgnored]);
-  renderProviderDiscovery();
-};
-window.addEventListener("storage", (e) => {
-  if (e.key !== "magpie.discoveryIgnored" && e.key !== null) return;
-  try { discoveryIgnored = new Set(JSON.parse(e.newValue || "[]")); } catch { return; }
-  renderProviderDiscovery();
-});
-
 // Providers other apps have set up, for the user to pick from. magpie only
 // reads those apps; the keys stay on the server side and the dialog sees them masked.
-async function openImportApps(discovered) {
+async function openImportApps() {
   // the dialog is drawn by importapps.js, read before it opens
   await import("./importapps.js");
   importingApps = { loading: true, sources: [], picks: {} };
@@ -10813,10 +10755,9 @@ async function openImportApps(discovered) {
     const picks = {};
     for (const s of sources) for (const it of s.items) {
       if (it.skip || it.status === "same") continue;
-      const offered = !(discovered instanceof Set) || discovered.has(it.fingerprint);
       // one named as a subscription (claude, workbuddy) comes in beside
       // it, so it is picked like a new one (#1487)
-      picks[s.id + "\n" + it.ref] = { on: offered && !it.off && (it.status !== "taken" || !!it.keyOf || !!it.reserved), mode: it.keyOf ? "key" : "add" };
+      picks[s.id + "\n" + it.ref] = { on: !it.off && (it.status !== "taken" || !!it.keyOf || !!it.reserved), mode: it.keyOf ? "key" : "add" };
     }
     if (!importingApps) return;
     const tab = sources.find((s) => s.items.some((it) => picks[s.id + "\n" + it.ref]?.on))?.id;

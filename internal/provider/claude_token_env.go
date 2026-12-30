@@ -113,7 +113,7 @@ func claudeEnvToken() (string, bool, error) {
 // when there is none of magpie's in its settings.json (none, the user's
 // own, or one that can't be read).
 func claudeTokenInUse() string {
-	if ClaudeIsolated() {
+	if ClaudeIsolated() || !hasSavedIdentity("claude") {
 		return "" // Claude Code's settings.json isn't read (claude_isolated.go)
 	}
 	claudeTokenEnvMu.Lock()

@@ -29,7 +29,7 @@ var (
 	servedHere       = func() bool { return served.Load() != nil }
 	quitDetect       = agent.Detected
 	quitRestore      = agent.RestoreOnQuit
-	startAgents      = agent.All
+	startAgents      = agent.DisplayAgents
 	startRewire      = agent.RewireOnStart
 	endCodexAtQuit   = agent.EndCodexFailover
 	portCodexAtQuit  = agent.PortCodexRollouts

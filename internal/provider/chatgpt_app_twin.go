@@ -103,13 +103,20 @@ func codexTwinCands() []codexTwinCand {
 	if settings.AccountDiscoveryOff() {
 		return nil
 	}
+	ls := sharedLogins()
+	if !hasSavedIdentityIn(ls, "codex") {
+		return nil
+	}
 	saved := map[string]json.RawMessage{}
-	for _, l := range sharedLogins() {
+	for _, l := range ls {
 		if l.Agent == "codex" {
 			saved[strings.ToLower(l.User)] = l.Auth
 		}
 	}
 	live, liveOK := codexLoginIn(codexHome())
+	if liveOK && !matchesSavedIdentityIn(ls, live) {
+		liveOK = false
+	}
 	var out []codexTwinCand
 	listed := map[string]bool{}
 	for _, l := range Logins("codex") {

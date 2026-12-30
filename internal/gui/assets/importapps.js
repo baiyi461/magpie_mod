@@ -193,13 +193,8 @@ window.renderImportApps = function renderImportApps(ia) {
       adding = false;
       editing = null;
       draft = null;
-      providerDiscovery = [];
-      discoveryAt = 0;
-      discoveryRun++;
-      discoveryPending = false;
       renderProviders();
       pvMarkAdded(was);
-      discoverLocalProviders(true);
       state = await api("state");
       renderAgents();
       status(t("Imported {n}: {names}", { n: r.added.length, names: r.added.join(", ") }), "ok");

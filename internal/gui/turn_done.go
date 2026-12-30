@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/yetone/magpie/internal/agent"
 	"github.com/yetone/magpie/internal/gateway"
 )
 
@@ -80,7 +79,7 @@ func turnTook(lang string, d time.Duration) string {
 // agentName is an agent's name as magpie shows it, its id for one it
 // doesn't know.
 func agentName(id string) string {
-	for _, a := range agent.All() {
+	for _, a := range displayAgents() {
 		if a.ID == id {
 			return a.Name
 		}

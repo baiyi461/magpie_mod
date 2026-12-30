@@ -1022,8 +1022,11 @@ func codexSignedOutWhy() Words {
 	return w
 }
 
-// liveLogin reads the account an agent is signed in to now.
-func liveLogin(agent string) (savedLogin, bool) {
+// liveLoginAny reads the account an agent is signed in to now, without
+// checking whether it is one magpie saved. Explicit actions (sign-in
+// import, switching, native token ownership) use it; automatic serving
+// uses liveLogin.
+func liveLoginAny(agent string) (savedLogin, bool) {
 	if settings.AccountDiscoveryOff() {
 		return savedLogin{}, false
 	}
@@ -1058,6 +1061,24 @@ func liveLogin(agent string) (savedLogin, bool) {
 		return claudeSignInOwner(readLogins(), l), true
 	}
 	return savedLogin{}, false
+}
+
+// liveLogin reads the account an agent is signed in to now when it is an
+// identity magpie already saved. With no saved identity for the agent it
+// reads nothing; a changed identity is filtered out until the user runs
+// explicit discovery.
+func liveLogin(agent string) (savedLogin, bool) {
+	if settings.AccountDiscoveryOff() || !hasSavedIdentity(agent) {
+		return savedLogin{}, false
+	}
+	l, ok := liveLoginAny(agent)
+	if !ok {
+		return savedLogin{}, false
+	}
+	if !matchesSavedIdentity(agent, l) {
+		return savedLogin{}, false
+	}
+	return l, true
 }
 
 // CodexSignInPlan is the plan of the ChatGPT account this machine's Codex
@@ -1213,62 +1234,79 @@ func accountRemoved(agent string) bool {
 	return slices.ContainsFunc(storedFile().Providers, func(p Provider) bool { return p.ID == agent && p.Hidden })
 }
 
-func rememberLogins(force bool) {
+func rememberLogins(force bool) { rememberLoginsMode(force, force) }
+
+// rememberLoginsExplicit is the explicit discovery pass for Claude and
+// Codex: it adopts the live identities even when they are new or changed.
+func rememberLoginsExplicit() int { return rememberLoginsMode(true, true) }
+
+// rememberLoginsMode keeps saved accounts in step with the agents' own
+// sign-ins. explicit is the user's Discover action (or a user-triggered
+// isolation toggle): it may adopt a new or changed identity. Otherwise
+// only an agent with a saved identity is read, and only a live sign-in
+// matching that identity is adopted or served.
+func rememberLoginsMode(force, explicit bool) int {
 	if settings.AccountDiscoveryOff() {
-		return
+		return 0
 	}
-	// the time first, and the lock only for a look that is due: taken
-	// first, every ask (each list of accounts, each page's read) made and
-	// locked logins.json.lock, ~370 times in a start's first 25s on
-	// Windows, where an antivirus' filter driver works on each (#1665)
 	if !force && !loginsLookDue() {
-		return
+		return 0
 	}
-	// Claude Code's sign-in is read before the lock, which every request
-	// takes (Accounts): on a Mac it is a keychain read, which waits for a
-	// prompt's answer (keychainHold) when one is up. liveLogin below has
-	// it from claudeCredential's cache then (#9846).
-	if !accountRemoved("claude") && !claudeApart("claude") {
+	if !accountRemoved("claude") && !claudeApart("claude") && (explicit || hasSavedIdentity("claude")) {
 		claudeCredential()
 	}
 	loginsMu.Lock()
 	defer loginsMu.Unlock()
-	// another ask may have looked while this one waited for the lock
 	if !force && !loginsLookDue() {
-		return
+		return 0
 	}
 	loginsSeenAt.Store(time.Now().UnixNano())
 	was := readLogins()
 	ls := slices.Clone(was)
 	now := time.Now().UTC().Truncate(time.Second)
 	changed := false
+	found := 0
 	for _, agent := range loginAgents {
-		// kept apart from Claude Code: the account it held is neither
-		// lapsed nor held anew (claude_isolated.go)
 		if accountRemoved(agent) || claudeApart(agent) {
 			continue
 		}
-		l, ok := liveLogin(agent)
+		if !explicit && !hasSavedIdentityIn(ls, agent) {
+			continue
+		}
+		l, ok := liveLoginAny(agent)
 		if agent == "claude" && claudeKeychainUnknown() {
-			// the keychain Claude Code keeps its sign-in in couldn't be
-			// read: who it is signed in to is unknown, so the account it
-			// held is neither lapsed nor written over with the read
-			// before (#9846)
 			continue
 		}
 		if agent == "codex" {
-			// Codex's other folders' accounts (phantom3792 on X: only the
-			// default profile's account read a quota)
-			for _, h := range codexHomeLogins(l, ok) {
+			var homes []savedLogin
+			if explicit {
+				homes = codexHomeLogins(l, ok)
+			} else {
+				homes = codexHomeLoginsSaved(ls, l, ok)
+			}
+			for _, h := range homes {
 				h.Seen = now
 				ls = upsertLogin(ls, h)
 				changed = true
+				if explicit {
+					found++
+				}
 			}
 		}
 		if !ok {
-			// half-written as Claude Code rewrites it on Windows: unknown,
-			// not a sign-out (claudeSignInUnsure)
-			if agent == "claude" && !claudeSignInUnsure() && claudeLoggedOut(ls) {
+			if agent == "claude" {
+				unsure := claudeSignInUnsure()
+				if explicit {
+					unsure = claudeSignInUnsureAny()
+				}
+				if !unsure && claudeLoggedOut(ls) {
+					changed = true
+				}
+			}
+			continue
+		}
+		if !explicit && !matchesSavedIdentityIn(ls, l) {
+			if agent == "claude" && clearClaudeHeld(ls) {
 				changed = true
 			}
 			continue
@@ -1282,19 +1320,21 @@ func rememberLogins(force bool) {
 		}
 		ls = upsertLogin(ls, l)
 		changed = true
+		found++
 	}
-	// the account pi's own login uses, brought up to the tokens pi
-	// renewed it to (pi_login.go), or saved when it is one the user
-	// signed pi in to themselves (pi_own_login.go)
-	if kept, moved := piReadBack(ls); moved {
-		ls, changed = kept, true
+	if explicit {
+		if kept, moved := piReadBackExplicit(ls); moved {
+			ls, changed = kept, true
+		}
+	} else if hasSavedIdentityIn(ls, "codex") {
+		if kept, moved := piReadBack(ls); moved {
+			ls, changed = kept, true
+		}
 	}
-	// every magpie run from a terminal is a new process, which the 30
-	// seconds above don't hold for: one that would only move Seen on, and
-	// that recently, writes nothing (#1674)
 	if changed && !onlySeenMoved(was, ls, now) {
 		_ = writeLoginsTold(ls, !sameButSeen(was, ls))
 	}
+	return found
 }
 
 // seenEvery is how often an account still signed in has the time it was
@@ -1790,7 +1830,7 @@ func switchSavedLogin(agent, user string) (from string, _ error) {
 		}
 		from = tokenFrom
 		if from == "" {
-			if live, ok := liveLogin(agent); ok {
+			if live, ok := liveLoginAny(agent); ok {
 				from = live.User
 			}
 		}
@@ -1843,7 +1883,7 @@ func switchSavedLogin(agent, user string) (from string, _ error) {
 		// so for Codex's keychain item, which Codex may have refreshed
 		forgetCodexKeychain()
 	}
-	if live, ok := liveLogin(agent); ok {
+	if live, ok := liveLoginAny(agent); ok {
 		if strings.EqualFold(live.User, want.User) {
 			if tokenFrom == "" {
 				return "", nil
@@ -2070,7 +2110,7 @@ func forgetLogin(agent, user string) (signedOut bool, err error) {
 	loginsMu.Lock()
 	defer loginsMu.Unlock()
 	ls := readLogins()
-	if live, ok := liveLogin(agent); ok && strings.EqualFold(live.User, user) {
+	if live, ok := liveLoginAny(agent); ok && strings.EqualFold(live.User, user) {
 		other := slices.ContainsFunc(ls, func(l savedLogin) bool { return l.Agent == agent && !strings.EqualFold(l.User, user) })
 		if agent == "claude" {
 			// Claude Code is never signed out: its sign-in may be in the

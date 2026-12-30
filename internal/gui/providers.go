@@ -937,19 +937,8 @@ type accountJSON struct {
 	provider.AgySignIn
 }
 
-// agentNamed is agent.Find among the agents built once for the request
-// (provider.Held). Each account's row named its agent, and Find built all
-// of them again for it: with the owner's config 58 MB of the 1.4 GB a
-// magpie allocated over 20 window polls.
-func agentNamed(q string) (*agent.Agent, error) {
-	return agent.FindIn(heldAgents(), q)
-}
-
-// heldAgents is agent.All, built once while a request holds it: the
-// Providers page, the state and the drift each looked at a list of their
-// own beside the one accountLabel looks names up in, every agent built
-// again (~0.2 MB a poll with real accounts). Shared, so read only.
-func heldAgents() []*agent.Agent { return provider.Held("agent.All", agent.All) }
+// displayAgents shares the read-only Agent descriptors across a request.
+func displayAgents() []*agent.Agent { return provider.Held("agent.DisplayAgents", agent.DisplayAgents) }
 
 // accountLabel is the name and logo an account is shown with: its agent's,
 // the subscription's for one no agent magpie configures, and a plugin's
@@ -970,7 +959,7 @@ func accountLabel(p provider.Provider) (name, icon string) {
 	} else if a.Agent == provider.ChatGPTAPIID {
 		// a ChatGPT plan through OpenAI's API, not Codex's backend
 		name, icon = "ChatGPT API", "openai"
-	} else if ag, err := agentNamed(a.Agent); err == nil {
+	} else if ag, err := agent.FindIn(displayAgents(), a.Agent); err == nil {
 		name, icon = ag.Name, ag.Icon
 	} else if a.Agent == "cursor" {
 		// a Cursor subscription is served by the gateway, not an agent magpie configures
@@ -2421,7 +2410,7 @@ func providersStateIn(rows *modelRows) providersJSON {
 	// models, not magpie's own list of them (#204): asked behind the page,
 	// which is told so and asks again, never waited for (#541)
 	provider.FetchNewBehind(8 * time.Second)
-	agents := agent.DetectedIn(heldAgents())
+	agents := agent.DisplayDetected(displayAgents())
 	s := providersJSON{Providers: []providerJSON{}, Presets: []presetJSON{}, Excluded: []excludedJSON{}}
 	s.OnPlugins = provider.OnPlugins()
 	s.Movable = provider.MovableIDs()
@@ -2467,7 +2456,7 @@ func providersStateIn(rows *modelRows) providersJSON {
 			// a removed account as its row was named: a plugin's by the
 			// provider it signs in to, not its agent "plugin" (#694)
 			e.Name, e.Icon = accountLabel(p)
-		} else if a, err := agentNamed(x.Agent); err == nil {
+		} else if a, err := agent.FindIn(displayAgents(), x.Agent); err == nil {
 			e.Name, e.Icon = a.Name, a.Icon
 		}
 		s.Excluded = append(s.Excluded, e)
@@ -4699,7 +4688,7 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 			writeJSON(rw, struct {
 				Results  []provider.Result `json:"results"`
 				Provider providerJSON      `json:"provider"`
-			}{rs, providerInfo(saved, agentUses(agent.Detected(), provider.GroupFinder()))})
+			}{rs, providerInfo(saved, agentUses(agent.DisplayDetected(displayAgents()), provider.GroupFinder()))})
 			return
 		case "detect":
 			// which APIs answer at the URL typed (Model, or one from the
@@ -5020,7 +5009,7 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 				Unread   int          `json:"unread,omitempty"`
 				Keys     int          `json:"keys,omitempty"`
 				Provider providerJSON `json:"provider"`
-			}{fetchedCount(*p, len(ms)), dropped, p.ListChangeSince(before, had), keys.Unread, keys.Keys, providerInfo(*p, agentUses(agent.Detected(), provider.GroupFinder()))})
+			}{fetchedCount(*p, len(ms)), dropped, p.ListChangeSince(before, had), keys.Unread, keys.Keys, providerInfo(*p, agentUses(agent.DisplayDetected(displayAgents()), provider.GroupFinder()))})
 			return
 		default:
 			http.NotFound(rw, r)

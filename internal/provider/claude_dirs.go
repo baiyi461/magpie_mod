@@ -817,6 +817,15 @@ func claudeDirUnsure(dir string, unread bool) bool {
 // one that couldn't be read (claudeKeychainUnknown: a locked screen, a
 // prompt not answered) is unsure for as long as it can't (#9846).
 func claudeSignInUnsure() bool {
+	if settings.AccountDiscoveryOff() || ClaudeIsolated() || !hasSavedIdentity("claude") {
+		return false
+	}
+	return claudeSignInUnsureAny()
+}
+
+// claudeSignInUnsureAny is claudeSignInUnsure without the saved-identity
+// gate, for explicit discovery and the isolation toggle.
+func claudeSignInUnsureAny() bool {
 	if settings.AccountDiscoveryOff() || ClaudeIsolated() {
 		return false
 	}

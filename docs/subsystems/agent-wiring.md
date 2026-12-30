@@ -28,6 +28,17 @@ changes no secondary home's config, sign-in, thread or stash, and does not
 fetch its native model list. The tests are `TestCodexOtherHomes*` and
 `TestCodexCatalogHomesInAccountContainers`.
 
+## Agent inventory
+
+The Agents page shows previously connected agents and the last manual scan.
+Refresh (`POST /api/agents/rescan`) detects installations and saves their IDs
+and install suggestions to `agent-scan.json`. Opening the page or polling
+state reads that inventory. For WSL descriptors it can use an already known
+or saved distro list. Connection and restoration of existing wiring still use
+the agent's own config and the saved connection records.
+See [`rescan.go`](../../internal/agent/rescan.go) and
+[`api.go`](../../internal/gui/api.go).
+
 ## Responsibilities and sources of truth
 
 | Part | Responsibility | Source |

@@ -57,7 +57,7 @@ func addPiOwn(ls []savedLogin, c piCred) ([]savedLogin, bool) {
 	if err != nil {
 		return ls, false
 	}
-	_, signedIn := liveLogin("codex")
+	_, signedIn := liveLoginAny("codex")
 	on := !signedIn && !codexSignInUnsure() && pickSaved(ls, func(l savedLogin) bool { return l.Agent == "codex" && l.On }) < 0
 	return upsertLogin(ls, savedLogin{
 		Agent: "codex", User: user, Plan: claimString(claims, "https://api.openai.com/auth", "chatgpt_plan_type"),

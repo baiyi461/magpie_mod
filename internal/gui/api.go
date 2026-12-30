@@ -1941,7 +1941,7 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 	// so a config rewritten elsewhere shows without a reload
 	mux.HandleFunc("GET /api/drift", func(rw http.ResponseWriter, r *http.Request) {
 		out := map[string]*agent.Drift{}
-		for _, a := range agent.DetectedIn(heldAgents()) {
+		for _, a := range agent.DisplayDetected(displayAgents()) {
 			if d := a.DriftShown(); d != nil {
 				out[a.ID] = d
 			}
@@ -1954,11 +1954,15 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 	// the Agents page's refresh: looks for the agents on this machine again,
 	// the answers kept a while because asking was slow forgotten (#844)
 	mux.HandleFunc("POST /api/agents/rescan", func(rw http.ResponseWriter, r *http.Request) {
-		agent.Rescan()
+		if err := agent.ScanForDisplay(); err != nil {
+			http.Error(rw, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		provider.Changed()
 		writeJSON(rw, state())
 	})
 	mux.HandleFunc("GET /api/agents/cli", func(rw http.ResponseWriter, r *http.Request) {
-		clis, pending := agent.CLIs(3 * time.Second)
+		clis, pending := agent.CLIsIn(agent.DisplayDetected(displayAgents()), 3*time.Second)
 		writeJSON(rw, map[string]any{"agents": clis, "pending": pending})
 	})
 	// the updates of agents' CLIs running now, by agent id: the command,
@@ -1970,7 +1974,7 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 	// the agents magpie knows that aren't here, with their vendors' install
 	// commands to copy and the package manager found on this machine (#4122)
 	mux.HandleFunc("GET /api/agents/install", func(rw http.ResponseWriter, r *http.Request) {
-		writeJSON(rw, agent.Installs())
+		writeJSON(rw, agent.DisplayInstalls())
 	})
 	// Aside's explicit offline model write. Normal model changes require its runtime.
 	mux.HandleFunc("POST /api/agents/stage/{id}", func(rw http.ResponseWriter, r *http.Request) {
@@ -2581,6 +2585,15 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 		}
 		out.settingsJSON = settingsState()
 		writeJSON(rw, out)
+	})
+	mux.HandleFunc("POST /api/accounts/discover", func(rw http.ResponseWriter, r *http.Request) {
+		found, err := provider.DiscoverAccounts()
+		if err != nil {
+			fail(rw, err)
+			return
+		}
+		provider.Changed()
+		writeJSON(rw, map[string]int{"found": found})
 	})
 	// whether agents' sign-ins are read and served as subscriptions
 	// (#1535): saved, the accounts read before are forgotten at once
@@ -4765,11 +4778,11 @@ func state() stateJSON {
 			s.Served++
 		}
 	}
-	all := heldAgents()
+	all := displayAgents()
 	for _, a := range agent.ClientsIn(all) {
 		s.Clients = append(s.Clients, clientJSON{ID: a.ID, Name: a.Name, Icon: a.Icon})
 	}
-	detected := agent.DetectedIn(all)
+	detected := agent.DisplayDetected(all)
 	ranBy := agent.RanBy(detected)
 	now := make(map[string]map[string]string, len(detected))
 	for _, a := range detected {

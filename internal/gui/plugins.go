@@ -1312,12 +1312,12 @@ func pluginAgentOf(spec string, errs map[string]string) *pluginAgentJSON {
 	if err := errs[spec]; err != "" {
 		return &pluginAgentJSON{Error: err}
 	}
-	for _, a := range agent.All() {
+	for _, a := range displayAgents() {
 		if a.Plugin != spec {
 			continue
 		}
 		j := &pluginAgentJSON{ID: a.ID, Name: a.Name, Icon: a.Icon}
-		if !a.Detected() {
+		if !agent.DisplayPresent(a) {
 			j.Missing = true
 			j.Looks = tilde(cmp.Or(a.Dir, a.Path))
 			if a.Notice != nil {

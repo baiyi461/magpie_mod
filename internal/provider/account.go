@@ -1216,6 +1216,10 @@ func withoutClaudeWiring(env []string) []string {
 }
 
 func claudeAccount() (Provider, bool) {
+	ls := sharedLogins()
+	if !hasSavedIdentityIn(ls, "claude") {
+		return claudeStandInAccount()
+	}
 	c, _, ok := claudeCredential()
 	if !ok {
 		return claudeStandInAccount()
@@ -1235,7 +1239,11 @@ func claudeAccount() (Provider, bool) {
 		if acct != nil {
 			l.Profile, _ = json.Marshal(acct)
 		}
-		user = claudeSignInOwner(readLogins(), l).User
+		l = claudeSignInOwner(ls, l)
+		if !matchesSavedIdentityIn(ls, l) {
+			return claudeStandInAccount()
+		}
+		user = l.User
 	}
 	unnamed := user == ""
 	if unnamed {
@@ -1462,6 +1470,10 @@ func codexAccount(home string) (Provider, bool) {
 	if settings.AccountDiscoveryOff() {
 		return Provider{}, false
 	}
+	ls := sharedLogins()
+	if !hasSavedIdentityIn(ls, "codex") {
+		return codexStandInAccount()
+	}
 	dir := appdir.CodexHomeIn(home)
 	// where Codex's config.toml keeps it: auth.json, or the macOS
 	// keychain item (#2367)
@@ -1479,6 +1491,9 @@ func codexAccount(home string) (Provider, bool) {
 		// as it is saved, as liveLogin names it: a second Team seat of
 		// the email is "email · Team · <workspace>" (#1424)
 		acct.User = codexLiveName(acct.User, bytes.TrimSpace(b))
+	}
+	if !matchesSavedIdentityIn(ls, savedLogin{Agent: "codex", User: acct.User, Auth: json.RawMessage(bytes.TrimSpace(b))}) {
+		return codexStandInAccount()
 	}
 	acct.sign = codexSign(func(ctx context.Context) (string, string, error) { return codexToken(ctx, dir) })
 	acct.renew = func(ctx context.Context, stale string) (string, string, error) {

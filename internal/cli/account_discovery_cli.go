@@ -6,6 +6,23 @@ import (
 	fmt "github.com/yetone/magpie/internal/termsafe/termfmt"
 )
 
+func accountsDiscoverCmd(args []string) error {
+	const usage = "usage: magpie accounts discover"
+	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
+		fmt.Println(usage)
+		return nil
+	}
+	if len(args) != 0 {
+		return fmt.Errorf("%s", usage)
+	}
+	found, err := provider.DiscoverAccounts()
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Subscription sign-ins found: %d\n", found)
+	return nil
+}
+
 // accountsDiscoveryCmd is `magpie accounts discovery [on|off]` (#1535):
 // whether magpie reads the agents' own sign-ins (their credential files,
 // the Keychain) and serves them as subscriptions; Settings → Privacy & Security's
@@ -24,7 +41,7 @@ func accountsDiscoveryCmd(args []string) error {
 	}
 	switch {
 	case !settings.AccountDiscoveryOff():
-		fmt.Println("account discovery is on: magpie reads your agents' sign-ins and serves them as subscriptions")
+		fmt.Println("subscription accounts are on: run magpie accounts discover to scan for sign-ins")
 	case settings.Shared().NoAccountDiscovery:
 		fmt.Println("account discovery is off: magpie reads none of your agents' sign-ins and serves no subscription; API-key providers work as before")
 	default:

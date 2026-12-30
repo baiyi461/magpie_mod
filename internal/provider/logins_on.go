@@ -54,7 +54,7 @@ func setLoginOn(agent, user string, on bool) error {
 	loginsMu.Lock()
 	defer loginsMu.Unlock()
 	ls := readLogins()
-	live, ok := liveLogin(agent)
+	live, ok := liveLoginAny(agent)
 	if !ok && agent == "claude" {
 		// Claude Code signed out, the account served in its place is as its own
 		if u := claudeStandIn(ls); u != "" {
@@ -461,7 +461,7 @@ func newerSignIn(ls []savedLogin, agent, user string, sent ...json.RawMessage) (
 // savedTokenMu, which a switch holds too, so it can't change before the
 // refresh it decides is done.
 func heldByCodex(l savedLogin) (live savedLogin, held bool) {
-	live, ok := liveLogin("codex")
+	live, ok := liveLoginAny("codex")
 	if !ok {
 		return live, false
 	}

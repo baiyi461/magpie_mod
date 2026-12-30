@@ -1214,12 +1214,14 @@ var lastCLI sync.Map
 // One still being asked is the one read before, when there is one: its
 // newest version asked again (latestFresh) took its version and button
 // off the row for as long as the registry took to answer.
-func CLIs(wait time.Duration) (out map[string]CLI, pending bool) {
+func CLIs(wait time.Duration) (map[string]CLI, bool) { return CLIsIn(Detected(), wait) }
+
+func CLIsIn(agents []*Agent, wait time.Duration) (out map[string]CLI, pending bool) {
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	var asked []string
 	out = map[string]CLI{}
-	for _, a := range Detected() {
+	for _, a := range agents {
 		kind := a.ID
 		if a.WSL != "" {
 			kind, _, _ = strings.Cut(kind, "@")

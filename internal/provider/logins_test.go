@@ -33,6 +33,39 @@ func loginUsers(ls []Login) (users []string, active string) {
 	return
 }
 
+func TestCodexDiscoveryRequiresAnExplicitScan(t *testing.T) {
+	home := signIn(t)
+	checkPassively := func() {
+		t.Helper()
+		ForgetAccounts()
+		rememberLogins(false)
+	}
+	checkPassively()
+	if _, ok := liveLogin("codex"); ok || hasSavedIdentity("codex") {
+		t.Fatal("passive load adopted a new Codex sign-in")
+	}
+	if found, err := DiscoverAccounts(); err != nil || found < 1 {
+		t.Fatalf("first scan found %d sign-ins: %v", found, err)
+	}
+	if l, ok := liveLogin("codex"); !ok || l.User != "me@example.com" {
+		t.Fatal("explicit scan did not approve the Codex sign-in")
+	}
+	codexSignIn(t, home, "other@example.com", "r-other")
+	checkPassively()
+	if _, ok := liveLogin("codex"); ok {
+		t.Fatal("passive load served the changed identity")
+	}
+	if !hasSavedIdentity("codex") || matchesSavedIdentity("codex", savedLogin{Agent: "codex", User: "other@example.com"}) {
+		t.Fatal("passive load changed the saved identities")
+	}
+	if _, err := DiscoverAccounts(); err != nil {
+		t.Fatal(err)
+	}
+	if l, ok := liveLogin("codex"); !ok || l.User != "other@example.com" {
+		t.Fatal("explicit scan did not approve the changed Codex identity")
+	}
+}
+
 func TestCodexLogins(t *testing.T) {
 	home := signIn(t)
 	rememberLogins(true)

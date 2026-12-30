@@ -30,25 +30,33 @@ func TestAgentsStateAndInstallIncludeAboutAndCatalog(t *testing.T) {
 	}
 	h := webPageHandler(t, webHost{}, nil)
 
-	// 1. /api/state returns website (with UTM referral) + description for installed agent
-	stRec := httptest.NewRecorder()
-	h.ServeHTTP(stRec, httptest.NewRequest("GET", "/api/state", nil))
-	if stRec.Code != http.StatusOK {
-		t.Fatalf("/api/state: %d %s", stRec.Code, stRec.Body)
-	}
-	var st stateJSON
-	if err := json.Unmarshal(stRec.Body.Bytes(), &st); err != nil {
-		t.Fatal(err)
-	}
-	var foundCodex *agentJSON
-	for i := range st.Agents {
-		if st.Agents[i].ID == "codex" {
-			foundCodex = &st.Agents[i]
-			break
+	codexIn := func(method, path string) *agentJSON {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s %s: %d %s", method, path, rec.Code, rec.Body)
 		}
+		var st stateJSON
+		if err := json.Unmarshal(rec.Body.Bytes(), &st); err != nil {
+			t.Fatal(err)
+		}
+		for i := range st.Agents {
+			if st.Agents[i].ID == "codex" {
+				return &st.Agents[i]
+			}
+		}
+		return nil
 	}
+	if codexIn("GET", "/api/state") != nil {
+		t.Fatal("Codex appeared before the user scanned for agents")
+	}
+	if codexIn("POST", "/api/agents/rescan") == nil {
+		t.Fatal("Codex missing from rescan response")
+	}
+	foundCodex := codexIn("GET", "/api/state")
 	if foundCodex == nil {
-		t.Fatalf("codex missing from /api/state agents: %+v", st.Agents)
+		t.Fatal("Codex missing from state after rescan")
 	}
 	if !strings.Contains(foundCodex.Website, "openai.com/codex") || !strings.Contains(foundCodex.Website, "utm_source=magpie") || !strings.Contains(foundCodex.Website, "utm_medium=app") || !strings.Contains(foundCodex.Website, "utm_campaign=agents") {
 		t.Errorf("codex website = %q, want openai.com/codex with utm params", foundCodex.Website)

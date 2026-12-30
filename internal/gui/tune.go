@@ -877,7 +877,7 @@ func claudeOptionsState(options *agent.ClaudeSettings) claudeOptionsJSON {
 }
 
 func claudeOptionsFor(id string) (*agent.ClaudeSettings, error) {
-	selected, err := agentNamed(id)
+	selected, err := agent.FindIn(displayAgents(), id)
 	if err != nil {
 		return nil, err
 	}
