@@ -2857,9 +2857,9 @@ concurrent posts beside the gateway's own writes, and a backfill of a full
 A user who comes from CC Switch keeps its usage history on the Usage page
 (huige545 on X). [`ccswitch.go`](../../internal/usage/ccswitch.go) reads
 CC Switch's database, `~/.cc-switch/cc-switch.db` on every system
-(`provider.CCSwitchDB`), read-only (`sqlitedb.OpenReadOnly`), two minutes
-after the gateway starts and every 30 minutes (`KeepCCSwitchRead`). With
-no database nothing is read or written. It reads two tables, by the
+(`provider.CCSwitchDB`), read-only (`sqlitedb.OpenReadOnly`), when the user
+runs `magpie usage import-cc-switch`. With no database nothing is read or
+written. It reads two tables, by the
 columns each has (an older CC Switch's have fewer):
 
 - `proxy_request_logs`: a call, per `request_id`, from CC Switch 3.9 on.
@@ -2894,15 +2894,14 @@ A call is counted once:
 - a session file magpie reads only later (Sessions turned on after the
   import) would list the call a second time, since a gateway record and a
   session call pair by request id only and CC Switch's ids are its own.
-  Each reading, and every 5 minutes between (`HoldCCSwitchTwins`), looks
-  through the session calls from the first CC Switch call on and holds
-  back each one that matches a CC Switch call (the same match as above)
+  Each manual import looks through the session calls from the first CC
+  Switch call on and holds back each one that matches a CC Switch call
   or falls on a summed day of its agent. The held calls are kept in
-  `cc-switch-usage.json` (`held`) and hidden where cleared calls are
-  (`clearSet.hides`: the requests, ledger, heatmap and merged Overview),
-  and left out of the days shared with other computers (`OwnDays`).
-  Turning the Sessions off again lets them go. Which copy stays depends
-  on the order: at import the session call's, read later CC Switch's.
+  `cc-switch-usage.json` (`held`). Usage readers load that state locally,
+  including after a restart or an import by a separate CLI process, and
+  use it in the requests, ledger, heatmap, merged Overview and shared days
+  (`clearSet.hides` and `OwnDays`). Run the import again after enabling
+  Sessions to match any newly visible calls.
 
 The calls are the agent the app is (`claude` Claude Code, `grokbuild`
 `grok`, `mcode` `minimax-code`, else the app's id), provider

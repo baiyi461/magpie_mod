@@ -55,6 +55,9 @@ func loadCostCurrency() {
 // calendar boundary (#2075), as magpie sessions and magpie quota history
 // take --days.
 func usageCmd(args []string) error {
+	if len(args) == 1 && args[0] == "import-cc-switch" {
+		return stats.ReadCCSwitch(context.Background())
+	}
 	return usageTo(os.Stdout, args)
 }
 

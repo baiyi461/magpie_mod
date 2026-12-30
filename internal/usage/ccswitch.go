@@ -14,10 +14,10 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/yetone/magpie/internal/edit"
+	"github.com/yetone/magpie/internal/filememo"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/sessions"
 	"github.com/yetone/magpie/internal/sqlitedb"
@@ -72,11 +72,7 @@ import (
 const CCSwitchProvider = provider.CCSwitchUsage
 
 const (
-	ccsEvery = 30 * time.Minute
-	// ccsHoldEvery is how often the calls to hold back are worked out
-	// again between readings
-	ccsHoldEvery = 5 * time.Minute
-	ccsSettle    = time.Hour
+	ccsSettle = time.Hour
 	// ccsOverlap is how far back each reading looks again before the last
 	// one's end, for a row CC Switch wrote late (a session file it read
 	// after the call)
@@ -680,9 +676,8 @@ func ReadCCSwitch(ctx context.Context) error {
 // agent whose day was written from CC Switch's rollup. The record written
 // stays: it was counted first, and the figures of the log alone
 // (Summarize), which read no session file, count it once already. What is
-// held is worked out again at each reading and every ccsHoldEvery
-// between, so a call that is read no more (Sessions turned off again) is
-// held no more, and it is kept in cc-switch-usage.json for the next start.
+// held is worked out at each import and kept in cc-switch-usage.json
+// so readers in this and other processes see the same result.
 
 // ccsHeld are the session files' calls held back, by ccsHeldKey, and a sum
 // of them for the caches built on what hides leaves out (readCleared).
@@ -690,8 +685,6 @@ type ccsHeld struct {
 	keys map[string]bool
 	sum  string
 }
-
-var ccsHeldAs atomic.Pointer[ccsHeld]
 
 // ccsHeldKey is a session file's call by what every row made of it keeps
 // (logRecord, and rowChunk's packed rows, which keep no message id): its
@@ -712,10 +705,24 @@ func (h *ccsHeld) key() string {
 	return h.sum
 }
 
-func setCCSHeld(keys []string) {
+// readCCSHeld loads the local deduplication state without opening CC Switch's
+// database. An import can update it from a separate CLI process.
+func readCCSHeld() *ccsHeld {
+	h, _ := filememo.Read("cc-switch-held", ccsPath(), func(b []byte) (*ccsHeld, error) {
+		var state struct {
+			Held []string `json:"held"`
+		}
+		if err := json.Unmarshal(b, &state); err != nil {
+			return nil, err
+		}
+		return newCCSHeld(state.Held), nil
+	})
+	return h
+}
+
+func newCCSHeld(keys []string) *ccsHeld {
 	if len(keys) == 0 {
-		ccsHeldAs.Store(nil)
-		return
+		return nil
 	}
 	h := &ccsHeld{keys: make(map[string]bool, len(keys))}
 	for _, k := range keys {
@@ -724,7 +731,7 @@ func setCCSHeld(keys []string) {
 	sorted := slices.Sorted(maps.Keys(h.keys))
 	sum := sha256.Sum256([]byte(strings.Join(sorted, "\n")))
 	h.sum = hex.EncodeToString(sum[:8])
-	ccsHeldAs.Store(h)
+	return h
 }
 
 // holdBack works out the calls to hold back again (ccsHoldBack), with the
@@ -743,7 +750,6 @@ func (s *ccsState) holdBack(logs func(time.Time) []sessions.Call, to time.Time, 
 		}
 	}
 	s.Held = held
-	setCCSHeld(held)
 }
 
 // ccsHoldBack are the session files' calls to hold back, as the comment
@@ -817,29 +823,6 @@ func ccsHoldBack(from time.Time, logs func(time.Time) []sessions.Call) (held []s
 	return held, first
 }
 
-// HoldCCSwitchTwins works out again which session files' calls are held
-// back, as ReadCCSwitch does after a reading, without reading CC Switch.
-func HoldCCSwitchTwins() error {
-	ccsMu.Lock()
-	defer ccsMu.Unlock()
-	if _, err := os.Stat(ccsPath()); err != nil {
-		// CC Switch never read here
-		setCCSHeld(nil)
-		return nil
-	}
-	state := readCCSState()
-	logs := LogCalls
-	if logs == nil {
-		logs = sessions.Calls
-	}
-	was, wasFrom := state.Held, state.From
-	state.holdBack(logs, ccsIO.now(), nil)
-	if slices.Equal(was, state.Held) && wasFrom.Equal(state.From) {
-		return nil
-	}
-	return writeCCSState(state)
-}
-
 // ccsDaysDue are the calls to write of CC Switch's days that grew since
 // they were read, and what each is taken as then: a day of an agent
 // magpie counts a call of (other than one written from a day of CC
@@ -900,30 +883,4 @@ func ccsDaysDue(days []ccsDay, state ccsState, logs func(time.Time) []sessions.C
 		sums[key] = d.sum()
 	}
 	return out, sums
-}
-
-// KeepCCSwitchRead reads CC Switch's usage history two minutes after the
-// start and every ccsEvery after, until ctx ends.
-func KeepCCSwitchRead(ctx context.Context) {
-	// what was held back before, until it is worked out again
-	setCCSHeld(readCCSState().Held)
-	t := time.NewTimer(2 * time.Minute)
-	defer t.Stop()
-	var last time.Time
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
-		if last.IsZero() || time.Since(last) >= ccsEvery {
-			rctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-			_ = ReadCCSwitch(rctx)
-			cancel()
-			last = time.Now()
-		} else {
-			_ = HoldCCSwitchTwins()
-		}
-		t.Reset(ccsHoldEvery)
-	}
 }

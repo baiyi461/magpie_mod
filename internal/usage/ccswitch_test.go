@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/yetone/magpie/internal/sqlitedb"
-
+	"github.com/yetone/magpie/internal/filememo"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/sessions"
+	_ "github.com/yetone/magpie/internal/sqlitedb"
 )
 
 // CC Switch's tables as its schema makes them (cc-switch
@@ -325,9 +325,7 @@ func TestCCSwitchSessionsReadLater(t *testing.T) {
 		{Time: day.Add(15 * time.Hour), Agent: "claude-desktop", Model: "glm-5.1", Session: "s0", Tokens: sessions.Tokens{Input: 10, Output: 10}},
 		{Time: at.Add(time.Minute), Agent: "claude", Model: "claude-sonnet-4-5", Session: "s1", Msg: "m2", RequestID: "req_2", Tokens: sessions.Tokens{Input: 7, Output: 3, CacheRead: 6300}},
 	}
-	if err := HoldCCSwitchTwins(); err != nil {
-		t.Fatal(err)
-	}
+	ccsRead(t)
 	// the Requests page as the app reads it: a session file's calls packed
 	// into chunks, which keep no message id (rowChunk)
 	file := filepath.Join(sessions.ClaudeDir(), "projects", "p", "s1.jsonl")
@@ -384,14 +382,11 @@ func TestCCSwitchSessionsReadLater(t *testing.T) {
 	}
 	counts(4, "read again")
 	// a start: what was held comes from cc-switch-usage.json
-	ccsHeldAs.Store(nil)
-	setCCSHeld(readCCSState().Held)
+	filememo.DropKind("cc-switch-held")
 	counts(4, "started again")
 	// Sessions turned off again: CC Switch's calls alone, none held
 	logs = nil
-	if err := HoldCCSwitchTwins(); err != nil {
-		t.Fatal(err)
-	}
+	ccsRead(t)
 	counts(3, "turned off")
 }
 
@@ -539,7 +534,7 @@ func TestCCSwitchAbsent(t *testing.T) {
 
 // A CC Switch daily rollup sits at local noon, so holding back session-file
 // calls on the earliest rolled-up day must query from local midnight, not
-// noon minus ccsNear (#10806), on both the first read and HoldCCSwitchTwins.
+// noon minus ccsNear (#10806), even when Sessions is enabled after the first import.
 func TestCCSwitchHoldBackMorningOfEarliestRollupDay(t *testing.T) {
 	now := time.Now().Truncate(time.Second)
 	var logs []sessions.Call
@@ -564,11 +559,9 @@ func TestCCSwitchHoldBackMorningOfEarliestRollupDay(t *testing.T) {
 		{Time: dayStart.Add(8*time.Hour + 30*time.Minute), Agent: "claude", Model: "glm-5.1", Session: "s1", RequestID: "morning", Tokens: sessions.Tokens{Input: 400, Output: 80}},
 		{Time: dayStart.Add(15 * time.Hour), Agent: "claude", Model: "glm-5.1", Session: "s1", RequestID: "afternoon", Tokens: sessions.Tokens{Input: 600, Output: 120}},
 	}
-	if err := HoldCCSwitchTwins(); err != nil {
-		t.Fatal(err)
-	}
+	ccsRead(t)
 	if held := readCCSState().Held; len(held) != 2 {
-		t.Fatalf("HoldCCSwitchTwins held %d calls (%v), want 2 (morning + afternoon)", len(held), held)
+		t.Fatalf("reimport held %d calls (%v), want 2 (morning + afternoon)", len(held), held)
 	}
 	if s := SummarizeAllTopIn(All, 0, nil); s.Calls != 2 {
 		t.Fatalf("total calls = %d, want 2 (no double-count of morning session call)", s.Calls)

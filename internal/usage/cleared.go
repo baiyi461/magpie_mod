@@ -61,7 +61,7 @@ func readCleared() *clearSet {
 	if len(passedIDs) > 0 {
 		vias = loadViaIDs()
 	}
-	held := ccsHeldAs.Load()
+	held := readCCSHeld()
 	// P, I and H are left out when empty, so a key without them is the one
 	// written before they were: a computer that keeps no other's days and
 	// holds back no call builds no cache again
