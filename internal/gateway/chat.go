@@ -1463,34 +1463,41 @@ func thinkingEffort(body []byte) []byte {
 
 // cacheKeyCamel names OpenCode 1's camelCase promptCacheKey, which it
 // writes into a Chat body when its provider sets setCacheKey (#5468), as
-// the prompt_cache_key every Chat API reads: a key of the request's own,
-// for every route, and no field an upstream doesn't know. A
-// prompt_cache_key the body has already is the one kept.
+// the prompt_cache_key every Chat API reads. A prompt_cache_key the body
+// already has wins. Keep the prompt's original values and order: only a
+// top-level field changes, not the JSON inside the messages and tools.
 func cacheKeyCamel(body []byte) []byte {
-	if !bodyHas(body, `"promptCacheKey"`) {
+	const alias = "promptCacheKey"
+	if !bodyHas(body, `"`+alias+`"`) {
 		return body
 	}
-	dec := json.NewDecoder(bytes.NewReader(body))
-	dec.UseNumber()
-	var m map[string]any
-	if dec.Decode(&m) != nil {
-		return body
-	}
-	key, ok := m["promptCacheKey"]
+	raw, spans, ok := topMembers(body)
 	if !ok {
 		return body
 	}
-	delete(m, "promptCacheKey")
-	if _, has := m["prompt_cache_key"]; !has && key != nil {
-		m["prompt_cache_key"] = key
+	last, hasKey := -1, false
+	for i, m := range spans {
+		name := raw[m.k0:m.k1]
+		if keyIs(name, alias) {
+			last = i
+		}
+		hasKey = hasKey || keyIs(name, cacheKeyField)
 	}
-	var out bytes.Buffer
-	enc := json.NewEncoder(&out)
-	enc.SetEscapeHTML(false) // <, > and & as the agent wrote them
-	if enc.Encode(m) != nil {
+	if last < 0 {
 		return body
 	}
-	return bytes.TrimSuffix(out.Bytes(), []byte("\n"))
+	kept := make([]bodyMember, 0, len(spans))
+	for i, m := range spans {
+		name, val := raw[m.k0:m.k1], raw[m.v0:m.v1]
+		if keyIs(name, alias) {
+			if i != last || hasKey || string(val) == "null" {
+				continue
+			}
+			name = []byte(`"` + cacheKeyField + `"`)
+		}
+		kept = append(kept, bodyMember{name, val})
+	}
+	return objectOf(kept)
 }
 
 // thinkingConfigRefused is Gemini's thinking_config as unfit remembers a
