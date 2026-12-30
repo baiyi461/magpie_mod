@@ -20,8 +20,7 @@ the Korean glossary.
   (`quota_alert.go`, `signin_alert.go`, `mask_alert.go`,
   `turn_done.go`, `bark_text.go`, `elevated.go`, `installdir.go`,
   `webview2.go`), the gateway's key page (`internal/gateway/keypage.html`)
-  and chat page (`internal/gateway/chatpage/magpie.js`), the
-  Artifacts shell (`internal/artifact/shell.js`, `app.go`), and an
+  and chat page (`internal/gateway/chatpage/magpie.js`), and an
   agent setting's `Labels` (`internal/agent`).
 - KEY_FORMAT: `{name}` placeholders and inline tags (`<b>`, `<a href>`,
   `<code>`) in the dictionaries; `%s` and `%d` in the Go maps.
@@ -36,11 +35,10 @@ the Korean glossary.
   and `go test ./internal/gui ./internal/uilang`.
 - ROUTING_FILES: `internal/uilang/uilang.go` (the system's language),
   `LOCALES` and `sysLocale` in the GUI, `LANG` in the key page, the chat
-  page and the Artifacts shell, and `settings.Langs`.
+  page and `settings.Langs`.
 - CHANGE_DETECTION_SCOPE: `internal/gui/assets/**/*.js`,
   `internal/gui/*.go`, `internal/gateway/keypage.html`,
-  `internal/gateway/chatpage/*.js`, `internal/artifact/shell.js`,
-  `internal/artifact/app.go`, `internal/agent/*.go`.
+  `internal/gateway/chatpage/*.js` and `internal/agent/*.go`.
 - HARDCODED_TEXT_POLICY: every string the user sees goes through `t()`
   and has every language ([code standards](code-standards.md)). Product,
   vendor and model names, commands, flags, paths, environment names,
@@ -239,7 +237,6 @@ A key that starts with `window: ` is the name of a usage window
 | The tray or menu bar icon and menu | tray | 트레이 | | |
 | The quick panel | quick panel, panel | 퀵패널 | `the panel`, `this panel` and `the tray panel` mean it too. A panel a plugin adds to a page (`Panels`) is Panel / panel. Another product's admin panel (a sub2api panel), or a box on a page, is 패널. | 패널, Panel (for the quick panel) |
 | | Settings | 설정 | | |
-| The Artifacts feature | Artifacts | 아티팩트 | | |
 | The Settings page for OpenTelemetry | Observability | Observability | | 관측성 |
 | Chart colors told apart without full color vision | colorblind | 색약 | `Colorblind mode`: 색약 모드 | 색각 이상 |
 | The Plugins page's download switch | Mirrors in China | 중국 미러링 | One of its servers is a 미러: `중국 미러(npmmirror, jsDelivr)` | |

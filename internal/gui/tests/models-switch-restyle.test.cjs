@@ -20,7 +20,7 @@ const assets = path.resolve(process.env.MAGPIE_ASSETS || path.join(__dirname, ".
 const LANGS = process.env.LANGS ? process.env.LANGS.split(",") : ["en", "zh", "zh-TW", "ja", "de"];
 const WIDTHS = process.env.WIDTHS ? process.env.WIDTHS.split(",").map(Number) : [1100, 420];
 // the sidebar's groups, top to bottom: My data, My models, Insights
-const PAGES = ["sessions", "library", "artifacts", "providers", "routing", "groups", "gateway", "usage", "masking"];
+const PAGES = ["sessions", "library", "providers", "routing", "groups", "gateway", "usage", "masking"];
 
 const models = (p) => Array.from({ length: 6 }, (_, i) => ({ id: `${p}-model-${i}`, name: `${p} Model ${i}`, on: true, efforts: [], images: false }));
 const providers = Array.from({ length: 4 }, (_, i) => ({

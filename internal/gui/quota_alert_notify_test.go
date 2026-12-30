@@ -3,12 +3,27 @@
 package gui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
+
+func TestWindowsBalloonKeepsWordsOutOfScript(t *testing.T) {
+	const title, body = `Account; "A"`, `Window $remaining`
+	cmd := windowsBalloonCommand(t.Context(), title, body)
+	script := strings.Join(cmd.Args, " ")
+	if strings.Contains(script, title) || strings.Contains(script, body) {
+		t.Fatalf("notification text in PowerShell arguments: %q", cmd.Args)
+	}
+	for _, want := range []string{"MAGPIE_NOTIFY_TITLE=" + title, "MAGPIE_NOTIFY_BODY=" + body} {
+		if !slices.Contains(cmd.Environ(), want) {
+			t.Errorf("missing notification environment variable %q", want)
+		}
+	}
+}
 
 // A Linux alert dismissed with its × opened the main window over the
 // desktop with the focus (#2513): Wails reports the dismissal as

@@ -107,11 +107,20 @@ const get = async (path) => {
   return { body: await res.json(), cc: res.headers.get("Cache-Control") };
 };
 
-test("shares: a path no handler knows is a 404, not an exception", async () => {
-  for (const p of ["/api/shares/aaaaaaaaaaaaaaaaaaaaaaaaaa/rt/live?t=x", "/api/shares/aaaaaaaaaaaaaaaa/nope", "/api/shares/x/session"]) {
-    const res = await worker.fetch(new Request("https://usemagpie.ai" + p, { method: "POST" }), { SHARES_DB: {}, SHARES: {}, LIVE: {}, LIVE_KEY: "k" }, ctx);
-    assert.ok(res instanceof Response, p);
-    assert.equal(res.status, 404, p);
+test("retired artifact share routes return 404 without storage or assets", async () => {
+  for (const url of [
+    "https://usemagpie.ai/api/shares",
+    "https://usemagpie.ai/api/shares/old/rt/live",
+    "https://usemagpie.ai/api/visitors",
+    "https://usemagpie.ai/api/oembed",
+    "https://usemagpie.ai/a/old",
+    "https://magpieusercontent.com/a/old",
+    "https://a.magpieusercontent.com/old/index.html",
+    "https://a.usemagpie.ai/old/index.html",
+  ]) {
+    for (const method of ["GET", "POST"]) {
+      assert.equal((await worker.fetch(new Request(url, { method }), {}, ctx)).status, 404, `${method} ${url}`);
+    }
   }
 });
 

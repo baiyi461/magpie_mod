@@ -10,7 +10,7 @@
 //   part untransformed, a part shown only in play hidden again, a drawn
 //   line whole;
 // - the Agents page is a bot, not a command prompt;
-// - the Library, Artifacts and Sessions read as a book, a window with < >
+// - the Library and Sessions read as a book
 //   and a speech bubble while they are at rest, wherever they are drawn:
 //   the sidebar, Usage's Sessions row and the Library's part bars;
 // - with reduced motion, the system's or Settings' own, nothing plays.
@@ -136,16 +136,15 @@ async function drawings() {
   const usage = subs.usage.sessions;
   return {
     book: { "the sidebar": page("library"), "the Library's part bar": drawn(...parts.library) },
-    window: { "the sidebar": page("artifacts") },
     bubble: { "the sidebar": page("sessions"), "Usage › Sessions": drawn("0 0 16 16", usage.stroke || 1.4, Array.isArray(usage) ? usage : usage.parts) },
   };
 }
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
   // at 16px a drawing is read by its outline: kolapapa2021 on X took the
-  // Library, open along its spine, Artifacts, its < > filled in by their
-  // own lines, and Sessions, its tail a step in from its box, for broken
-  test(`${engine}: the Library is a book, Artifacts a window with < >, Sessions a bubble`, async (t) => {
+  // Library, open along its spine, and Sessions, its tail a step in from
+  // its box, for broken
+  test(`${engine}: the Library is a book and Sessions a bubble`, async (t) => {
     const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
     t.after(() => browser.close());
     const page = await browser.newPage();
@@ -164,18 +163,11 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         const edge = (from, to) => { let n = 0; for (let i = 0; i <= 40; i++) n += at(outer.l, outer.t + (outer.b - outer.t) * (from + (to - from) * i / 40)); return n / 41; };
         // where each part is furthest out while it plays
         svg.classList.add("nav-play");
-        const played = {};
-        for (const e of svg.querySelectorAll(".ar-l, .ar-r")) {
-          const a = e.getAnimations()[0];
-          a.pause();
-          a.currentTime = a.effect.getComputedTiming().duration / 2;
-          played[e.getAttribute("class")] = new DOMMatrix(getComputedStyle(e).transform).e;
-        }
-        return { outer, spine: edge(0.2, 0.8), tail: edge(0.2, 1), played, parts: Object.fromEntries(all.map((e) => [e.getAttribute("class") || e.tagName, box(e)])) };
+        return { outer, spine: edge(0.2, 0.8), tail: edge(0.2, 1), parts: Object.fromEntries(all.map((e) => [e.getAttribute("class") || e.tagName, box(e)])) };
       });
     };
     const near = (a, b) => Math.abs(a - b) < 0.05;
-    const { book, window: win, bubble } = await drawings();
+    const { book, bubble } = await drawings();
     for (const [where, ic] of Object.entries(book)) await t.test(`the Library in ${where}`, async () => {
       const m = await measure(ic);
       assert.equal(m.spine, 1, `${where}: the book is closed along its spine`);
@@ -183,13 +175,6 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         const p = m.parts[leaf];
         assert.ok(near(p.l, m.outer.l) && near(p.r, m.outer.r) && near(p.t, m.outer.t), `${where}: a page turns from the spine, over the cover: ${JSON.stringify([p, m.outer])}`);
       }
-    });
-    for (const [where, ic] of Object.entries(win)) await t.test(`Artifacts in ${where}`, async () => {
-      const m = await measure(ic), { rect: frame, "ar-l": left, "ar-r": right, "ar-s": slash } = m.parts, line = ic.stroke;
-      for (const [side, b] of [["<", left], [">", right]]) assert.ok(b.b - b.t > 2 * line && b.r - b.l > line, `${where}: ${side} is open, not a solid wedge: ${JSON.stringify(b)}`);
-      assert.ok(slash.l >= left.l && slash.r <= right.r && slash.t >= left.t && slash.b <= left.b, `${where}: the slash lands between them: ${JSON.stringify(slash)}`);
-      assert.ok(m.played["ar-l"] < 0 && m.played["ar-r"] > 0, `${where}: they part: ${JSON.stringify(m.played)}`);
-      assert.ok(left.l + m.played["ar-l"] - line > frame.l && right.r + m.played["ar-r"] + line < frame.r, `${where}: parted, they keep off the frame`);
     });
     for (const [where, ic] of Object.entries(bubble)) await t.test(`Sessions in ${where}`, async () => {
       const m = await measure(ic);

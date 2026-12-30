@@ -29,11 +29,11 @@ func isSelf(s *Server) bool {
 
 // usesWSLPaths is whether the Windows bridge needs the agent's distro.
 func usesWSLPaths(s *Server) bool {
-	return isSelf(s) || ownServer(s) && len(s.Args) >= 2 && (s.Args[1] == "artifacts" || s.Args[1] == "vision")
+	return isSelf(s) || ownServer(s) && len(s.Args) >= 2 && s.Args[1] == "vision"
 }
 
 // isBuiltinWSL is whether s is one of magpie's own `magpie mcp <name>`
-// servers (image, search, artifacts, browser, vision, memory, sessions,
+// servers (image, search, browser, vision, memory, sessions,
 // api, and any added later), which an agent in WSL starts through interop
 // by the binary's path in the distro (#7696). Servers that read Linux
 // paths are told the distro (--wsl).

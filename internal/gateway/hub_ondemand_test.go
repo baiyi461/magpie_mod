@@ -461,27 +461,18 @@ func TestHubMCPOtherAppsAskForToolsOnDemand(t *testing.T) {
 func TestHubOnDemandKeepsAlwaysLoaded(t *testing.T) {
 	fresh(t)
 	tools := manyHubTools(hubOnDemandOver + 2)
-	var pub map[string]json.RawMessage
-	for _, x := range artifactsMCPTools() {
-		m := x.(map[string]any)
-		spec := map[string]json.RawMessage{}
-		for k, v := range m {
-			spec[k], _ = json.Marshal(v)
-		}
-		if m["name"] == artifactPublishTool {
-			pub = spec
-		}
-		tools = append(tools, HubTool{Server: artifactsServerName, Tool: m["name"].(string), Spec: spec})
-	}
+	const server, tool = "example", "direct_tool"
+	pub := map[string]json.RawMessage{"_meta": json.RawMessage(`{"anthropic/alwaysLoad":true,"antigravity/alwaysLoad":true}`)}
+	tools = append(tools, HubTool{Server: server, Tool: tool, Spec: pub})
 	withHub(t, &fakeHub{on: true, tools: map[string][]HubTool{"opencode": tools}})
 	h := lanGuard(New().Handler())
 	body := hubPost(h, "opencode", here, toolsList).Body.String()
-	want := HubToolName(artifactsServerName, artifactPublishTool)
+	want := HubToolName(server, tool)
 	if got := listedNames(t, readMCP(t, hubPost(h, "opencode", here, toolsList))); !slices.Equal(got, []string{hubFindTool, hubCallTool, want, hubCodeTool}) {
 		t.Fatalf("listed %v", got)
 	}
 	if !strings.Contains(body, `"anthropic/alwaysLoad":true`) || !strings.Contains(body, `"antigravity/alwaysLoad":true`) {
-		t.Fatalf("the publish tool's _meta is gone: %s", body)
+		t.Fatalf("the direct tool's _meta is gone: %s", body)
 	}
 	delete(pub, "_meta")
 	if got := listedNames(t, readMCP(t, hubPost(h, "opencode", here, toolsList))); !slices.Equal(got, []string{hubFindTool, hubCallTool, hubCodeTool}) {

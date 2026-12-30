@@ -79,6 +79,11 @@ func TestPanelPageLeavesTheWindowsPartsForLater(t *testing.T) {
 			if p.other.MatchString(p.page) || strings.Count(p.page, `src="lateparts.js`) != 1 {
 				t.Errorf("%s: the %s's page has the other's parts", lang, p.name)
 			}
+			// Agent menus and Settings use the Library helpers before its page opens.
+			helper := strings.Index(p.page, `<script src="plugins/library/shared.js?`)
+			if start := strings.Index(p.page, `<script src="start.js?`); helper < 0 || start < 0 || helper > start {
+				t.Errorf("%s: the %s must load the shared Library helpers before start.js", lang, p.name)
+			}
 		}
 		// after app.js, whose show it takes over, and before start.js
 		if !follows(panels, page, `<script src="app\.js`) {

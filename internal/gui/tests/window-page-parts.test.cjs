@@ -44,7 +44,6 @@ const answers = {
   "/api/providers": { providers: [{ id: "relay", name: "Relay", icon: "generic", kind: "key", on: true, models: [{ id: "gpt-6-sol", name: "gpt-6-sol" }], apis: [] }], presets: [], subs: [] },
   "/api/usage/quotas": quotas,
   "/api/plugins": { plugins: [] },
-  "/api/artifacts": { artifacts: [{ id: "art1", title: "Page 1", url: "http://127.0.0.1:3425/a/art1/", updated: iso(now - H), versions: [{ n: 1, url: "http://127.0.0.1:3425/a/art1/v/1/" }] }] },
   "/api/library": {
     dir: "/test/library", backups: "/test/backups", home: "/test", agents: [{ id: "codex", name: "Codex", icon: "generic", instructions: "/test/AGENTS.md" }],
     instructions: { shared: "Be brief.", sets: [{ id: "default", name: "", on: true, text: "Be brief." }], agents: [{ agent: "codex", name: "Codex", icon: "generic", path: "/test/AGENTS.md", on: true, extra: "", own: 0 }] },
@@ -109,7 +108,7 @@ async function same(late, whole, v) {
   }
   assert.deepEqual(is, was, v);
 }
-const READY = { routing: "gpt-6-sol", groups: "Team", artifacts: "Page 1", library: "Codex" };
+const READY = { routing: "gpt-6-sol", groups: "Team", library: "Codex" };
 const ready = (page, v) => page.locator("#view-" + v).getByText(READY[v]).first().waitFor();
 
 const engines = process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"];
@@ -120,13 +119,13 @@ for (const engine of engines) {
     assert.deepEqual(late.asked, [], "a script or stylesheet came before its page was wanted");
     const side = (page) => page.evaluate(() => [[...document.querySelectorAll("#nav [data-view]")].map((b) => [b.dataset.view, b.hidden, b.innerText]), [...document.querySelectorAll("main.view")].map((m) => m.id)]);
     assert.deepEqual(await side(late.page), await side(whole.page), "the sidebar, or the pages' order");
-    const named = (page) => page.evaluate(() => ["routing", "groups", "gallery", "library", "artifacts"].map((v) => {
+    const named = (page) => page.evaluate(() => ["routing", "groups", "gallery", "library"].map((v) => {
       const { title, icon, under, loads } = magpie.page(v);
       return { v, name: pageName(v), title, icon, under, loads };
     }));
     assert.deepEqual(await named(late.page), await named(whole.page), "what a page is said to be before its script is here");
     let had = [];
-    for (const [v, files] of [["routing", ROUTING], ["artifacts", LIBRARY], ["library", []], ["groups", []]]) {
+    for (const [v, files] of [["routing", ROUTING], ["library", LIBRARY], ["groups", []]]) {
       for (const { page } of [late, whole]) {
         await nav(page, v).click();
         await shows(page, v);

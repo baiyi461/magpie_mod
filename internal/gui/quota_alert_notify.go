@@ -118,10 +118,9 @@ func (n *notifier) sendAs(kind, title, body string) {
 	}
 	if err := send(o); err != nil {
 		log.Println("notifications:", err)
-		// Windows' notification platform isn't there, or refuses it: shown
-		// as an artifact's is, its words never code
+		// Fall back to a balloon if Windows refuses the toast.
 		if runtime.GOOS == "windows" {
-			if err := gateway.ShowDesktopOSNotification(title, body); err != nil {
+			if err := showWindowsBalloon(o.Title, o.Body); err != nil {
 				log.Println("notifications:", err)
 			}
 		}
@@ -146,9 +145,19 @@ var clickCategory = notifications.NotificationCategory{
 // a folder's name is in it.
 var bodyText = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 
+// notifyText drops NULs and keeps whole characters within the byte limit.
+func notifyText(s string, n int) string {
+	s = strings.TrimSpace(strings.ReplaceAll(s, "\x00", ""))
+	if len(s) > n {
+		s = s[:n]
+	}
+	return strings.ToValidUTF8(s, "")
+}
+
 // notice is the notification sent as id: on Linux under clickCategory.
 func notice(goos, id, title, body string) notifications.NotificationOptions {
-	title, body = gateway.NotifyWords(title, body)
+	// Windows refuses toasts larger than 5 KB.
+	title, body = notifyText(title, 256), notifyText(body, 1024)
 	o := notifications.NotificationOptions{ID: id, Title: title, Body: body}
 	if goos == "linux" {
 		o.Body = bodyText.Replace(body)

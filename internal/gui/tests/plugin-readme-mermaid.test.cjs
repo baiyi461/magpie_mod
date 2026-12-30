@@ -1,7 +1,7 @@
 // Run with Node's test runner and Playwright on the module path; see README.md.
 // A plugin's page showed a README's ```mermaid block as its source
 // (originalFactor's magpie-advanced-provider, 12-22). Its diagrams are now
-// drawn by Mermaid 11.17.2, which magpie serves itself (its artifact pages' copy) and
+// drawn by Mermaid 11.17.2, which magpie serves itself and
 // the page loads only when a README has one: a README with none asks for
 // neither mdmermaid.js nor Mermaid, and nothing is asked of any other host.
 // Each is shown as a picture (an <img> of its SVG), so nothing a README
@@ -23,7 +23,7 @@ const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
 
 const assets = path.resolve(process.env.MAGPIE_ASSETS || path.join(__dirname, "../assets"));
-const mermaidJS = require("node:zlib").gunzipSync(require("node:fs").readFileSync(path.join(__dirname, "../../artifact/libs/mermaid.js.gz"))).toString();
+const mermaidJS = require("node:zlib").gunzipSync(require("node:fs").readFileSync(path.join(__dirname, "../mermaid.js.gz"))).toString();
 const LANGS = (process.env.LANGS || "en,zh,zh-TW,ja,de").split(",");
 const WIDTHS = (process.env.WIDTHS || "980,420").split(",").map(Number);
 

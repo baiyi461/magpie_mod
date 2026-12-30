@@ -66,12 +66,6 @@
 //                          until a language is picked on the page (the lang
 //                          cookie). /zh-tw/'s docs links go to the Chinese
 //                          docs, /de/'s to English.
-//   /api/shares, /api/shares/<id>
-//                          shared artifacts: sharing a page, updating and
-//                          taking one down (shares.js). The pages are at
-//                          magpieusercontent.com/a/<id>, which answers these
-//                          too and nothing else; a.magpieusercontent.com
-//                          serves their files. /a/<id> here goes there.
 //   /g/<id>, /groups, /api/groups, /api/groups/<id>, /api/groups/report,
 //   /api/groups/like       shared routing groups: a group's page and the
 //                          gallery, and sharing, listing, counting and
@@ -97,15 +91,16 @@ import { serve as serveFile, held, onR2, mirror, githubFile } from "./files.js";
 import { handle as pluginStats, prune as prunePlugins } from "./pluginstats.js";
 import { page as pluginPage } from "./pluginpage.js";
 import { ICON_MAX, imageType, pictureHeaders } from "./picture.js";
-import { api as shareAPI, page as sharePage, content as shareContent, oembed as shareOEmbed, prune as pruneShares, moved as shareMoved, PAGES as SHARE_PAGES, CONTENT as SHARE_HOST } from "./shares.js";
 import { api as groupAPI, page as groupPage, prune as pruneGroups } from "./groups.js";
 import { api as libraryAPI, page as libraryPage, prune as pruneLibrary } from "./libshares.js";
-import { api as liveAPI, ShareLive } from "./live.js";
 import { page as cardPage, ogImage as cardPicture, deckPage } from "./cards.js";
 import { withoutAreas } from "./notes.mjs";
 
 // each shared page's data and room (live.js)
-export { ShareLive };
+// Keep the existing Durable Object class registered without serving its data.
+export class ShareLive {
+  fetch() { return new Response("not found\n", { status: 404 }); }
+}
 
 const REPO = "yetone/magpie-releases";
 const SITE = "https://usemagpie.ai";
@@ -131,39 +126,17 @@ const MOVED = { "/docs/mcp-hub": "/docs/mcp-router", "/docs/zh/mcp-hub": "/docs/
 // the languages the docs are written in besides English
 const DOC_LANGS = ["zh", "ja"];
 
-// shares answers a shared page and what it and its magpie ask, or null for
-// another path
-async function shares(req, env, ctx, url) {
-  if (url.pathname === "/api/oembed") return shareOEmbed(req, env);
-  if (url.pathname.startsWith("/api/visitors") || url.pathname.startsWith("/api/shares/")) {
-    const got = await liveAPI(req, env, ctx);
-    if (got) return got;
-  }
-  // a path neither knows (a malformed id, an unknown call) is a 404,
-  // not a Worker exception
-  if (url.pathname === "/api/shares" || url.pathname.startsWith("/api/shares/"))
-    return (await shareAPI(req, env, ctx)) || Response.json({ error: "no such call" }, { status: 404 });
-  return url.pathname.startsWith("/a/") ? sharePage(req, env) : null;
-}
-
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    const gone = shareMoved(req);
-    if (gone) return gone;
-    // shared artifacts' files have a host that serves nothing else, and
-    // their pages a domain with none of the site's own on it
-    if (url.hostname === SHARE_HOST) return shareContent(req, env);
-    if (url.hostname === new URL(SHARE_PAGES).hostname) {
-      if (url.pathname === "/") return Response.redirect(SITE, 302);
-      return (await shares(req, env, ctx, url)) || new Response("not found\n", { status: 404 });
+    if (["magpieusercontent.com", "a.magpieusercontent.com", "a.usemagpie.ai"].includes(url.hostname) ||
+        /^\/(?:a|api\/(?:shares|visitors|oembed))(?:\/|$)/.test(url.pathname)) {
+      return new Response("not found\n", { status: 404 });
     }
     if (url.hostname.startsWith("www.")) {
       url.hostname = url.hostname.slice(4);
       return Response.redirect(url.toString(), 301);
     }
-    const share = await shares(req, env, ctx, url);
-    if (share) return share;
     if (url.pathname === "/api/groups" || url.pathname.startsWith("/api/groups/")) return groupAPI(req, env, ctx);
     if (url.pathname.startsWith("/g/") || url.pathname === "/groups" || url.pathname === "/groups/") {
       const got = await groupPage(req, env);
@@ -320,7 +293,6 @@ export default {
     else {
       ctx.waitUntil(keepLedger(env, Date.now()).catch((e) => console.log("ledger", String(e))).then(() => keepDaily(env, Date.now())));
       ctx.waitUntil(prunePlugins(env));
-      ctx.waitUntil(pruneShares(env).catch((e) => console.log("shares", String(e))));
       ctx.waitUntil(pruneGroups(env).catch((e) => console.log("groups", String(e))));
       ctx.waitUntil(pruneLibrary(env).catch((e) => console.log("library", String(e))));
     }

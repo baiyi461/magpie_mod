@@ -304,11 +304,8 @@ func (s *Server) same(o *Server) bool {
 
 // piDirect are the tools of s Pi is told to declare to its model as it
 // does a built-in tool (toolExposure "direct", docs/mcp.md "Control tool
-// exposure"), not behind codemode, whose prompt has a line for the
-// server alone: told only that line, a Pi asked to draw an architecture
-// used a skill of its own and never Magpie Artifacts (owner, 11-24).
-// They are written while the entry has neither exposure nor toolExposure:
-// either is the user's, and stays as they wrote it (merged, behind).
+// exposure"), not behind codemode. A reader's own exposure settings stay
+// as they wrote them (merged, behind).
 func piDirect(s *Server) []string {
 	if s.Name == HubEntry {
 		return s.direct
@@ -317,13 +314,11 @@ func piDirect(s *Server) []string {
 }
 
 // ownDirect are the tools of magpie's own server s that are declared
-// whole, never behind an agent's tool search: Artifacts' (artifactsDirect)
-// and memory_search, which agents with their tools deferred never called
-// (af3g453f on X: 304 memories in a week, no search).
+// whole, never behind an agent's tool search: memory_search, which agents
+// with their tools deferred never called (af3g453f on X: 304 memories in a
+// week, no search).
 func ownDirect(s *Server) []string {
 	switch serverKey(s) {
-	case artifactsKey:
-		return artifactsDirect
 	case memoryKey:
 		return memoryDirect
 	}
@@ -337,10 +332,9 @@ const memoryKey = "magpie mcp memory"
 
 var memoryDirect = []string{"memory_search"}
 
-// piDirectBefore is whether old's toolExposure is one magpie wrote
-// before piDirect(s) grew: some of its tools, each "direct", and nothing
-// else (v0.1.4756 wrote publish_artifact alone). Anything else in it is
-// the user's.
+// piDirectBefore recognizes old defaults on an entry magpie manages, not
+// user exposure: every value must be direct and every name a current
+// default or one the router wrote for the retired Artifacts server.
 func piDirectBefore(s *Server, old map[string]any) bool {
 	if _, ok := old["exposure"]; ok {
 		return false
@@ -350,10 +344,23 @@ func piDirectBefore(s *Server, old map[string]any) bool {
 		return false
 	}
 	d := piDirect(s)
+	retired := false
 	for k, v := range ex {
-		if v != "direct" || !slices.Contains(d, k) {
+		if v != "direct" {
 			return false
 		}
+		if slices.Contains(d, k) {
+			continue
+		}
+		switch k {
+		case "magpie-artifacts__publish_artifact", "magpie-artifacts__artifact_guide", "magpie-artifacts__artifact_data":
+			retired = true
+		default:
+			return false
+		}
+	}
+	if retired {
+		return s.Name == HubEntry && hubShaped(old)
 	}
 	return len(ex) < len(d)
 }
@@ -885,7 +892,7 @@ func (f *mcpFile) behind(s *Server, old map[string]any) bool {
 	if f.Format == fmtCodex && slices.ContainsFunc(codexRefused(s), func(k string) bool { _, ok := old[k]; return ok }) {
 		return true
 	}
-	if f.Format == fmtPiNative && old != nil && len(piDirect(s)) > 0 && (!piExposed(old) || piDirectBefore(s, old)) {
+	if f.Format == fmtPiNative && old != nil && (piDirectBefore(s, old) || len(piDirect(s)) > 0 && !piExposed(old)) {
 		return true
 	}
 	return old != nil && f.callBehind(s, old)
@@ -2295,10 +2302,13 @@ func (f *mcpFile) merged(s *Server, old map[string]any) ordered {
 			o = slices.DeleteFunc(o, func(e kv) bool { return e.k == "toolExposure" })
 		}
 	}
-	// a toolExposure magpie wrote before it named more tools is magpie's
-	ownExposure := f.Format == fmtPiNative && old != nil && piDirectBefore(s, old)
+	// Old defaults are replaced by today's defaults, or removed entirely
+	// when the router has no tools to expose directly.
+	if f.Format == fmtPiNative && old != nil && piDirectBefore(s, old) {
+		mine = append(slices.Clone(mine), "toolExposure")
+	}
 	for i, e := range o {
-		if v, ok := old[e.k]; ok && !slices.Contains(mine, e.k) && !(ownExposure && e.k == "toolExposure") {
+		if v, ok := old[e.k]; ok && !slices.Contains(mine, e.k) {
 			o[i].v = v
 		}
 		// Codex's env_vars as the user wrote them ({ name, source }), or

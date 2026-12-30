@@ -79,7 +79,7 @@ func adoptPluginTools() (bool, error) {
 		return false, err
 	}
 	// and each Remote magpie's router's (bridge_mcp.go)
-	// and Magpie Artifacts given unasked taken back, once (artifacts.go)
+	// and retire the built-in Artifacts server.
 	if plugins, bridges, arts := l.adoptPlugins(), l.adoptBridges(), l.withdrawArtifacts(); !plugins && !bridges && !arts {
 		return false, nil
 	}

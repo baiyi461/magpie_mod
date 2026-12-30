@@ -133,8 +133,7 @@ type files interface {
 	remove(ctx context.Context, name string) error
 }
 
-// sub is which of magpie's folders on the server a remote's files are in:
-// the usage's unless said (in), "artifacts/a" and the like for the Artifacts pages.
+// sub identifies the folder holding a remote's files. The empty value is the usage folder.
 type sub string
 
 func (s sub) dir() string {
@@ -147,9 +146,6 @@ func (s sub) dir() string {
 // has is whether name is a file magpie puts there: a WebDAV server or a
 // repository can hold others.
 func (s sub) has(name string) bool {
-	if s != "" {
-		return pageFile(name)
-	}
 	return strings.HasSuffix(name, usageExt) || strings.HasSuffix(name, quotasExt) || strings.HasSuffix(name, labelsExt) || strings.HasSuffix(name, titlesExt) || strings.HasSuffix(name, agentsExt) || pluginFile(name)
 }
 

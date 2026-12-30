@@ -1047,13 +1047,12 @@ of them, by the route the request is sent to before anything is read or
 sent upstream (`keySurfaceGuard`): chat completions, responses (its
 WebSocket too), messages and count_tokens, embeddings, rerank, images,
 audio, video, realtime, `/v1/decisions` and `/v1/systemone`, Gemini's,
-Ollama's and Codex's routes, a vendor's own API, the chat page, an
-artifact page's model, speech, dictation and send-to-agent calls, every
+Ollama's and Codex's routes, a vendor's own API, the chat page, every
 model list, the quotas, the accounts and routing behind them. The answer
 is a 403 with `gateway_key_mcp_only`. A key for models only is refused
 every MCP route the same way, with `gateway_key_no_mcp`: the hub,
 `/mcp/<name>`, `/mcp/run/<name>`, magpie's own servers,
-`/v1/magpie/mcp` and an artifact page's MCP calls (before, it reached them and was given no tool). A key
+and `/v1/magpie/mcp`. A key
 issued under either is held to the same. From another computer, a key for
 MCP servers only is given the Library's servers that run as programs on
 this computer, as a key with every model is: its MCP list, not a model
@@ -1216,8 +1215,7 @@ route: the model APIs, `count_tokens`, `/v1/models`, quotas, the MCP
 router and plugins' paths. A request without one is refused 401, with a
 reason that names the setting.
 What carries a proof of its own is still answered without a key, as from
-another computer: the key and join pages, magpie's CA, an image link, an
-artifact's page and its runtime's calls, and `GET /` and `/v1`, which
+another computer: the key and join pages, magpie's CA, an image link, and `GET /` and `/v1`, which
 only say which magpie answers. Claude Code signed in with claude.ai is
 given the key while the setting is on, in place of its sign-in; connect
 it to its own account again after turning the setting off. Turning it off
@@ -5063,8 +5061,7 @@ magpie only sees the container's own address (Docker's 172.17.x), so set
 `-e MAGPIE_PUBLIC_URL=http://<the host's or NAS's address>:3425` (the port
 published on the host) for the address it shows and prints to be the one
 other machines use; behind a reverse proxy, set it to that external base URL
-as the browser opens it, `https://<name>[:<port>][/<path>]` (artifacts'
-links and the page's printed link keep its scheme, port and path, #8014),
+as the browser opens it, `https://<name>[:<port>][/<path>]`,
 and follow the [authentication requirements above](#connecting-anything-else),
 especially when the proxy reaches magpie over loopback.
 Other containers on the same host reach the gateway at the host's Docker
@@ -5161,7 +5158,7 @@ before v0.1.4526 doesn't take the lock: update from it once with
 
 `/config` belongs on a local disk or block storage (a ReadWriteOnce volume),
 not NFS, SMB or another network filesystem, whose locks can't keep magpie's
-SQLite files whole (Artifacts' `data.db`, the Sessions search index). On
+SQLite files whole (such as the Sessions search index). On
 Linux magpie says so once as it starts, in its log and on the page, when
 its config or cache folder is on one (`internal/netfs`).
 
@@ -5718,30 +5715,6 @@ and `github`) keeps a year of this machine's usage there, or all of it:
   sync. They stay on this machine and on those that have them already.
 - Every machine needs a magpie that has this. An older one reads the last 90
   days, as before.
-
-The Artifacts pages go too when **Artifacts** is ticked in the sync's form
-(`magpie webdav set artifacts=yes`, the same for `s3`, `azure`, `drive` and
-`github`), on each machine that should have them. It is off by default. Every
-page goes with all its versions, sealed with the passphrase:
-
-- A page's data, comments, permissions and shared link stay on their own
-  machine, and so does a version with more than 32 MiB of new files. The
-  status names the pages whose newest version is one of those. **Largest page
-  to sync** in the sync's section raises that to 128 MB, 512 MB or 1 GB for
-  the pages of this machine (`magpie webdav page-size 32|128|512|1024`, the
-  same for `s3`, `azure`, `drive` and `github`). Such a version goes in parts
-  of 8 MiB, over several syncs if it has to, and the other machines take it
-  whatever they are set to, from a magpie that knows of parts on.
-- A page deleted on one machine is deleted on the others. Where it has data,
-  comments or a shared link, it is archived instead.
-- When two machines change the same page before they sync, both pages are kept:
-  one at the page's address, the other at a new one.
-- Turned off on a machine, its pages stay there and leave the server, except
-  those another machine still syncs.
-- A GitHub repository keeps everything that was ever synced in its history,
-  deleted pages too (sealed, as all of it is), and grows with every version.
-- What this did isn't in the preview before the first sync, and undoing a sync
-  leaves the pages as they are.
 
 ```sh
 magpie webdav on https://dav.jianguoyun.com/dav/ user=me@example.com

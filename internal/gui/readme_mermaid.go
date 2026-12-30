@@ -3,26 +3,21 @@ package gui
 import (
 	"bytes"
 	"crypto/sha256"
+	_ "embed"
 	"encoding/hex"
 	"io"
 	"net/http"
 	"time"
 
 	"github.com/klauspost/compress/gzip"
-	"github.com/yetone/magpie/internal/artifact"
 )
 
-// readmeMermaid serves the Mermaid a README's diagrams are drawn with
-// (assets/mdmermaid.js), at the address it has always had: the copy that
-// artifact pages load, unpacked as it is asked for and let go after. The
-// window had a second copy of its own, 0.9 MB of every download. A page
-// asks once, so an unchanged file is a 304 without unpacking it.
+//go:embed mermaid.js.gz
+var readmeMermaidGz []byte
+
+// readmeMermaid serves the bundled library used to draw README diagrams.
 func readmeMermaid(rw http.ResponseWriter, r *http.Request) {
-	gz, err := artifact.MermaidGz()
-	if err != nil {
-		http.Error(rw, err.Error(), http.StatusInternalServerError)
-		return
-	}
+	gz := readmeMermaidGz
 	sum := sha256.Sum256(gz)
 	etag := `"` + hex.EncodeToString(sum[:12]) + `"`
 	rw.Header().Set("ETag", etag)

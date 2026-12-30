@@ -24,7 +24,7 @@ const assets = process.env.MAGPIE_ASSETS ? path.resolve(process.env.MAGPIE_ASSET
 const langs = process.env.LANGS ? process.env.LANGS.split(",") : ["en", "zh", "zh-TW", "ja", "de", "ko"];
 
 // usefor.go's pages by pick, and those every pick has
-const PAGES = { own: ["sessions", "library", "artifacts"], sub: [], pool: ["usage"], route: ["routing", "groups"], usage: ["usage"], mask: ["masking"], share: ["gateway"] };
+const PAGES = { own: ["sessions", "library"], sub: [], pool: ["usage"], route: ["routing", "groups"], usage: ["usage"], mask: ["masking"], share: ["gateway"] };
 const SOME = Object.values(PAGES).flat();
 const hiddenOf = (w) => {
   if (!w.chosen || w.goals.includes("all")) return [];
@@ -118,7 +118,7 @@ async function opened(browser, lang, w, { width = 1200, at = "/", ask, hid = [] 
 
 // the built-in pages the sidebar shows
 const inNav = (page) => page.evaluate(() => [...document.querySelectorAll("#nav > button[data-view]")].filter((b) => !b.hidden && getComputedStyle(b).display !== "none" && !b.dataset.view.startsWith("plugin-")).map((b) => b.dataset.view));
-const ALL = ["agents", "sessions", "library", "artifacts", "providers", "routing", "groups", "gateway", "usage", "masking", "plugins"];
+const ALL = ["agents", "sessions", "library", "providers", "routing", "groups", "gateway", "usage", "masking", "plugins"];
 // the dots at the end of the header's tabs, their menu, and whether the
 // tabs and the dots fit the window
 const menuViews = (page) => page.locator(".uf-menu .pm-item").evaluateAll((rs) => rs.map((r) => r.dataset.view || r.querySelector(".pm-name").textContent));
@@ -277,7 +277,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await page.locator(".uf-sheet").waitFor({ state: "detached" });
       assert.deepEqual(posts, [["/api/usefor", { goals: ["own", "sub", "mask"] }]]);
       await page.waitForFunction(() => !document.querySelector('#nav button[data-view="routing"]').offsetParent);
-      assert.deepEqual(await inNav(page), ["agents", "sessions", "library", "artifacts", "providers", "masking", "plugins"]);
+      assert.deepEqual(await inNav(page), ["agents", "sessions", "library", "providers", "masking", "plugins"]);
 
       // the rest under More features, folded, a click from each page
       const more = page.locator(".uf-more");
@@ -305,7 +305,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       // a reload keeps it all, from the first paint, and asks nothing
       await page.reload();
       await page.locator(".uf-more").waitFor();
-      assert.deepEqual(await inNav(page), ["agents", "sessions", "library", "artifacts", "providers", "usage", "masking", "plugins"]);
+      assert.deepEqual(await inNav(page), ["agents", "sessions", "library", "providers", "usage", "masking", "plugins"]);
       await page.waitForTimeout(400);
       assert.equal(await page.locator(".uf-sheet").count(), 0);
 
@@ -440,7 +440,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await page.locator(".uf-sheet .bar .primary").click();
       await page.locator(".uf-sheet").waitFor({ state: "detached" });
       await page.waitForFunction(() => !document.querySelector('#nav button[data-view="routing"]').offsetParent);
-      assert.deepEqual(await inNav(page), ["agents", "sessions", "library", "artifacts", "providers", "plugins"]);
+      assert.deepEqual(await inNav(page), ["agents", "sessions", "library", "providers", "plugins"]);
       assert.equal(await page.locator(".uf-more .uf-more-h em").innerText(), "5");
       // nothing comes back by itself, and nothing says so
       await page.waitForTimeout(400);
@@ -448,7 +448,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert.doesNotMatch(await page.locator("#status").innerText(), /shown again/);
       await page.reload();
       await page.locator(".uf-more").waitFor();
-      assert.deepEqual(await inNav(page), ["agents", "sessions", "library", "artifacts", "providers", "plugins"]);
+      assert.deepEqual(await inNav(page), ["agents", "sessions", "library", "providers", "plugins"]);
       assert.deepEqual(errors, []);
       await context.close();
     });
@@ -489,7 +489,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert.equal(await page.evaluate(() => document.body.classList.contains("side-nav")), false);
       // the strip's own pages, less those the picks leave out
       const strip = await inNav(page);
-      for (const v of ["sessions", "library", "artifacts", "usage", "masking", "gateway"]) assert.ok(!strip.includes(v), v + " in " + strip);
+      for (const v of ["sessions", "library", "usage", "masking", "gateway"]) assert.ok(!strip.includes(v), v + " in " + strip);
       assert.ok(strip.includes("agents") && strip.includes("routing"), JSON.stringify(strip));
       assert.equal(await page.locator(".uf-more").count(), 0, "the sidebar's list is the sidebar's");
       assert.equal(await page.locator("#nav > .uf-strip").count(), 1, "the dots are the strip's");
@@ -529,9 +529,9 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await page.locator(".uf-menu").waitFor({ state: "visible" });
       assert.equal(await dots.getAttribute("aria-expanded"), "true");
       const adjust = await page.evaluate(() => t("Change how I use magpie…"));
-      // groups and artifacts have no tab here: their page's head has them,
+      // groups has no tab here: the Routing page leads to it,
       // so they are listed while it is left out too
-      assert.deepEqual(await menuViews(page), ["sessions", "library", "artifacts", "routing", "groups", "gateway", "usage", "masking", adjust]);
+      assert.deepEqual(await menuViews(page), ["sessions", "library", "routing", "groups", "gateway", "usage", "masking", adjust]);
       assert.deepEqual(await page.locator('.uf-menu [role="menuitem"]').count(), 9);
       assert.equal(await page.locator(".uf-menu [aria-checked]").count(), 0, "nothing to tick");
       assert.equal(await page.locator('.uf-menu .pm-item[data-view="usage"] .pm-name').textContent(), await page.locator('#nav button[data-view="usage"] span[data-t]').first().evaluate((s) => s.textContent));
@@ -715,8 +715,8 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       const rows = await menu.locator(":scope > :is(.nm-head, .pm-item)").evaluateAll((es) => es.map((e) => e.matches(".nm-head") ? e.textContent : e.querySelector(".pm-name").textContent.trim()));
       const from = rows.indexOf(words.head);
       assert.ok(from > 0, JSON.stringify(rows));
-      const names = await page.evaluate(() => ["sessions", "library", "artifacts", "routing", "groups", "gateway", "usage", "masking"].map((v) => document.querySelector(`#nav button[data-view="${v}"] > span`).textContent.trim()));
-      assert.deepEqual(rows.slice(from + 1, from + 10), [...names, words.adjust]);
+      const names = await page.evaluate(() => ["sessions", "library", "routing", "groups", "gateway", "usage", "masking"].map((v) => document.querySelector(`#nav button[data-view="${v}"] > span`).textContent.trim()));
+      assert.deepEqual(rows.slice(from + 1, from + names.length + 2), [...names, words.adjust]);
       assert.equal(await menu.locator('.pm-tick svg, [aria-checked="true"]').count(), 0, "nothing is ticked");
       await menu.locator('.pm-item[data-v="usage"]').last().click();
       await page.waitForFunction(() => !document.querySelector("#view-usage").hidden);
