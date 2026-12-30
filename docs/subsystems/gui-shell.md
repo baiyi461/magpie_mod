@@ -102,7 +102,7 @@ marks its value `data-unrolls`, so the click hold keeps the Download
 source row in place when Use a mirror, Change or Cancel draws its value
 again. The value is centred in the row and moves inside it as the field
 opens, so holding the value itself scrolled a Settings page that was
-already scrolled (#6739; `update-mirror.test.cjs`).
+already scrolled (#6739).
 
 ### Styles kept of pages shown before
 
@@ -2375,7 +2375,7 @@ covers it in both engines, every language and a narrow window.
 - Settings' search APIs are asked in their listed order: each API's row (with its keys' row) is dragged as one, or moved with Alt+↑/↓, and has a switch that turns it off without removing its key (#2286). See [the search APIs' order](gateway-routing.md#the-search-apis-order-and-one-switched-off), `searchArrange` in [`plugins/search/settings.js`](../../internal/gui/assets/plugins/search/settings.js) and `search-order.test.cjs`.
 - Settings' Search APIs add row has a base URL field under the key for every API (#1580): the vendor's own address is its placeholder, picking an API already added fills in its saved URL so a new key alone keeps it, and Add with no key changes only the URL. See [a search API's base URL](gateway-routing.md#a-search-apis-base-url), [`renderSearch`](../../internal/gui/assets/plugins/search/settings.js) and `search-api.test.cjs`.
 - Every user-visible string has zh, zh-TW, ja, de and ko translations with the same placeholders. `gui-zh-tw.test.cjs`, `gui-ja.test.cjs`, `gui-de.test.cjs` and `gui-ko.test.cjs` fail on a missing one; `gui-zh-tw.test.cjs` also fails on a zh-TW string with a Simplified character left in it.
-- A click never moves the page. Code scrolls a view only with the reader's event in hand (`scrollOnPurpose`); `click-scroll.test.cjs` guards this. A click is taken where the reader left the view: a scroll not theirs made just before it, whose scroll event the browser sends only at the next frame, after the click, is put back first (`backToReader` in the click guard, #1554). What was clicked is held where it was (`hold`); a view at its top when clicked stays at its top, and what comes in above the control moves it down instead (#2134, `update-auto.test.cjs`), as long as it moves less than what was clicked was tall: the innermost held part that has a height (the pressed button, not the row or list it is in), measured at the click. Its height is kept from the click because it may be gone by then: Unhide's button goes with its row, and what was held then was a whole list, taller than any such move, so the line under it dropped a row (#2276, `usage-agents-hide.test.cjs`). When what the click does leaves the page shorter under it (a list emptied), the view keeps room at its foot for it to stay (`.view-room`), room that goes as the reader scrolls back. A control under what it unrolls (`data-unrolls`, "Show 7 more") goes down with what it opens: what's held is the part it is in, so the rows open downwards. A heading drawn anew whose only neighbour above is a zero-height pad (the first part of a skill group's windowed list) is marked so too: the hold passes over a neighbour with no height, so it held the next part's heading, which the rows opened pushed down, and the clicked one went off the top (jinpwng on X, `partHead` in plugins/library/client.js, `library-group-steady.test.cjs`). Anything larger above it, as the stage a day picked on Routing brings in above the bar, is scrolled past, and the control stays where it was clicked (`routing-days-fit.test.cjs`, `routing-failed-open.test.cjs`). A part drawn in place of what was clicked, a routing group's row opening into its editor, is put first in the hold (`heldOpens` in plugins/routing/client.js), where the row was, so it opens downwards: the redraw makes every row anew, and the hold fell to the folded groups magpie found under the last of the reader's own, which stay, and the editor opened upward, off the top (chen on Discord, `routing-group-opens-down.test.cjs`). A routing group switched on or off stays in its row under the pointer while the reader is on the page (`gStay` and `listBand` in plugins/routing/client.js; Jiabubu on Discord): it went to the ones off or on further down and `groupAction` scrolled the page after it. It is listed with the ones off, or back with the ones on, once the reader leaves the page and comes back, and `groupAction` brings a row into sight only for the editor or Smart create folding on its Save (`group-switch-stays.test.cjs`, `group-switch-add-many.test.cjs`). Picking groups (Select), a row is drawn as its card is: one switched off keeps its words, greys its logos and says *switched off*, one with no member ready is dimmed and says *no member ready* (`groupLook`, `stateTag`). What a button opens is where the button is: *Add gateway key*'s form is the first row of the keys, right under it, not after the last of them, out of sight below a long list, where the button seemed to do nothing (Yi_timeL on X; `addGatewayKey` in plugins/gateway/keys.js). The page moves for it only from a button at the view's foot, and Create, which adds the key last, takes the reader to its row when that is out of sight (`gateway-key-add-in-sight.test.cjs`).
+- A click never moves the page. Code scrolls a view only with the reader's event in hand (`scrollOnPurpose`); `click-scroll.test.cjs` guards this. A click is taken where the reader left the view: a scroll not theirs made just before it, whose scroll event the browser sends only at the next frame, after the click, is put back first (`backToReader` in the click guard, #1554). What was clicked is held where it was (`hold`); a view at its top when clicked stays at its top, and what comes in above the control moves it down instead (#2134), as long as it moves less than what was clicked was tall: the innermost held part that has a height (the pressed button, not the row or list it is in), measured at the click. Its height is kept from the click because it may be gone by then: Unhide's button goes with its row, and what was held then was a whole list, taller than any such move, so the line under it dropped a row (#2276, `usage-agents-hide.test.cjs`). When what the click does leaves the page shorter under it (a list emptied), the view keeps room at its foot for it to stay (`.view-room`), room that goes as the reader scrolls back. A control under what it unrolls (`data-unrolls`, "Show 7 more") goes down with what it opens: what's held is the part it is in, so the rows open downwards. A heading drawn anew whose only neighbour above is a zero-height pad (the first part of a skill group's windowed list) is marked so too: the hold passes over a neighbour with no height, so it held the next part's heading, which the rows opened pushed down, and the clicked one went off the top (jinpwng on X, `partHead` in plugins/library/client.js, `library-group-steady.test.cjs`). Anything larger above it, as the stage a day picked on Routing brings in above the bar, is scrolled past, and the control stays where it was clicked (`routing-days-fit.test.cjs`, `routing-failed-open.test.cjs`). A part drawn in place of what was clicked, a routing group's row opening into its editor, is put first in the hold (`heldOpens` in plugins/routing/client.js), where the row was, so it opens downwards: the redraw makes every row anew, and the hold fell to the folded groups magpie found under the last of the reader's own, which stay, and the editor opened upward, off the top (chen on Discord, `routing-group-opens-down.test.cjs`). A routing group switched on or off stays in its row under the pointer while the reader is on the page (`gStay` and `listBand` in plugins/routing/client.js; Jiabubu on Discord): it went to the ones off or on further down and `groupAction` scrolled the page after it. It is listed with the ones off, or back with the ones on, once the reader leaves the page and comes back, and `groupAction` brings a row into sight only for the editor or Smart create folding on its Save (`group-switch-stays.test.cjs`, `group-switch-add-many.test.cjs`). Picking groups (Select), a row is drawn as its card is: one switched off keeps its words, greys its logos and says *switched off*, one with no member ready is dimmed and says *no member ready* (`groupLook`, `stateTag`). What a button opens is where the button is: *Add gateway key*'s form is the first row of the keys, right under it, not after the last of them, out of sight below a long list, where the button seemed to do nothing (Yi_timeL on X; `addGatewayKey` in plugins/gateway/keys.js). The page moves for it only from a button at the view's foot, and Create, which adds the key last, takes the reader to its row when that is out of sight (`gateway-key-add-in-sight.test.cjs`).
 - A page scrolled a screen down shows Scroll to top and Scroll to bottom (emo172, #1090): a small capsule of two chevron buttons at the open page's lower right, in its right margin when a wide window leaves one, else over its corner; above any sticky foot the page holds at its bottom (a Routing group editor's bar, Plugins' install box `.pm-manual`, the Library's `.lib-savebar` and `.lib-pickbar`: the capsule covered Install, WaiooT on X; `view-ends-install-bar.test.cjs`), and above any control marked `data-scroll-ends-clear` that comes under it (a Routing group editor's Smart edit and History, which its head puts in the same corner on a narrow window; #9208), gone while there is no room over that control. It goes again near the page's top and over a dialog, and, over the corner, at the page's foot, where the last row can't scroll out from under it, unless it has the pointer or focus. It is placed again on a scroll, a resize, a page shown or hidden, and whenever the open page or one of its own children changes size (a `ResizeObserver`, so a Routing group opened or closed moves it off the editor with no scroll, Jiabubu; see `view-ends-relayout.test.cjs`). It never changes the page's height, which the guard below measures. A press is the reader's scroll (`scrollOnPurpose`, then `arrived` once the page stands still), smooth unless motion is reduced; Scroll to bottom is `aria-disabled` at the foot. Each button's name and tooltip are in every language. The code is [`scrollends.js`](../../internal/gui/assets/scrollends.js), imported on the window's first scroll so the core doesn't carry it; the tray panel has none. Home and End scroll a page as before. See `view-ends.test.cjs`.
 - A scroll not the reader's is put back, so every way the reader scrolls has to count as theirs: the wheel and a trackpad's coast after the lift (WebKit on the Mac plays the coast itself and the page hears its scrolls with no wheel for each, so the wheel starts the same chain a touch fling does, `flings`/`flingUntil`: each scroll keeps the next one the reader's till it rests, and a click ends it; issenn on Discord, `view-trackpad-coast.test.cjs`), a wheel or coast the page is never told of (macOS 13's WebKit, Safari 16.6's, scrolled a view under wheels it never dispatched, so every scroll was put back and only the bar's drag moved the page: three scrolls put back the same way within a second are taken as the reader's run and given back, and so is each one after it that goes on the same way within a second of the last, so a wheel turned slowly or on a loaded Mac loses no step; a scroll by code is one, not a run, and two at rest are still put back; issenn on Discord, `view-wheel-unheard.test.cjs`. Under a click's 4s hold the same holds: only a put-back that comes with the page redrawn since the hold last held (`redrawn`: the view's height or where the first held parts sit moved from `h.lay`) is the hold's and never counts toward a run, so a profile opened on the Agents page and wheeled through at once scrolls, issennknight on Discord, `view-wheel-after-click.test.cjs`. The parts `h.lay` measures are those still in the page that scroll with it: a part drawn again since (the Usage page's tabs, the agents' list under an agent opened or closed) is a redraw once, not at every scroll, and a sticky one (Settings' tabs at a narrow width) is left out, as it sits still while the page scrolls; `view-wheel-after-redraw.test.cjs`), a touch and its fling, the keys, a drag, the scrollbar's own drag (`barDrag`, #1089) and the middle button's autoscroll (`panning`, 多喝热水 on Discord). Each window the reader's input opens (`readerScrolls`, `flings`) lasts its time or the next three frames drawn, whichever ends later, up to 2s (`readerTurn`): a scroll is heard at the frame after it, and where a frame takes longer than the window (WebKitGTK drawing the Library's long MCP list on Linux, a busy machine), every scroll a wheel or the bar's drag made came after it and was put back, so the list barely moved (aublurer on X, Omarchy; `view-slow-frames.test.cjs`, which makes every frame, the one right after a wheel or a lift too, take 400ms, and Page Down's own frame 600ms). WebKit sends the bar drag's scrolls only after the lift, and plays a scroll key's scroll over frames as it does a coast, so a scroll key starts the fling chain too (`flingUntil`, `flingFrames`), as the wheel does: past one slow frame at the key, the rest of its scroll was put back. Frames are counted only while a window is open. Chromium and WebView2 give the autoscroll a press of button 1 and then no event of the reader's while it scrolls; from that press the view follows it till Chromium ends it, on the next press (which reaches the page only as a pointerup), a key (a keyup), or the lift after the mouse moved while held. A field the guard brings back into view after putting a scroll back is one focused since the reader last scrolled that view, not one they scrolled away from (`scrolledFrom`): the middle press focuses the button under it. See `view-middle-autoscroll.test.cjs`.
 - A load that lands puts the view back where the reader left it (`show`'s `back` on the page's first reads, the Providers pages' reload after `render`): what it drew may have pulled the view up, the browser clamping it to a page shorter for a moment. While the reader scrolls, the place last heard is late (the page hears of a scroll a frame or more after it, WebKit scrolling on its own thread), and putting it back took their last steps and stopped their coast each time a load landed under the wheel, so Routing and Usage, scrolled as they opened, shook and snapped back (issennknight on Discord, macOS 13). `backAfterLoad` keeps a view that has gone on the way the reader's own scrolls go (`readerWay`, set from each scroll of theirs) as theirs, and puts back only a move against it, which is a redraw's clamp. The browser's scroll anchoring stays on: as data comes in above, it lowers `scrollTop` with what's on the screen still, which the reader never sees, so the test tells a put-back (the view up, what was under the pointer going down with it) from that.
@@ -2856,8 +2856,7 @@ the tray's Restart to update, quitting and Restart automatically work at
 any time. Plugin updates have their own dot on Plugins, which lights only
 for a plugin that does not update by itself. See
 `TestPillLightsWhenANewerVersionIsOut`, `TestUrgentLightsThePillAtOnce`,
-`TestDismissalHoldsForTheQuiet`, `TestUpdateQuietUntilBehindAWhile`,
-`update-quiet.test.cjs` and `update-hide.test.cjs`.
+`TestDismissalHoldsForTheQuiet` and `TestUpdateQuietUntilBehindAWhile`.
 
 In a browser on a phone (`phoneWeb`) the header never pushes a button past
 the window's edge, whatever stands in it (rigentei on X: "正在下载… 16% ·
@@ -2869,8 +2868,7 @@ doesn't fit gives way in `fit`'s order, as little as will do: magpie's name,
 the words of the pills (Update and a plugin's page at work, `pagebusy.js`),
 the bird, then Find. Each step is a class on `.top`, measured with nothing
 shrinking (`ph-fit`). Until the module has loaded, `app.css` cuts the words
-short instead. `fitTop` still does nothing there. See
-`phone-update-pill.test.cjs`.
+short instead. `fitTop` still does nothing there.
 
 An install click belongs to the app, so another panel or window sees it
 too (#7667, TTAWDTT): `/api/update` says `updating` while any install
@@ -2884,8 +2882,7 @@ download (`waiting`) carries the pill through those steps too; an
 ordinary background download doesn't light it. A failed or cancelled
 request lets every window offer the update again. See
 `TestUpdateRequestIsSharedBetweenWindows`,
-`TestUpdateClickedDownloadStaysSharedBetweenWindows` and
-`update-window-state.test.cjs`.
+`TestUpdateClickedDownloadStaysSharedBetweenWindows`.
 
 ### What's new since the last update (upstream)
 
@@ -2930,15 +2927,15 @@ downloads that and restarts once it is in, with no second ask (`pulling`
 ones came out (噜噜噜~ on Discord). Later downloads nothing and leaves the
 pill as Update, whose next click asks again; a failed download's click
 downloads again and asks once it is in (`pulling` "ask"), and a restart
-asked already that downloads a newer version first isn't asked again
-(`update-found-asks.test.cjs`). The tray has no room for the
+asked already that downloads a newer version first isn't asked again.
+The tray has no room for the
 ask: on Before updating the panel's Update (`confirmUpdate`) posts
 `window/askupdate`, and the tray menu's Restart to
 Update on a downloaded update (`trayAsksFirst`, not while a restart waits
 for the gateway or after one failed) calls `host.AskUpdate`; either opens
 the window on `/?ask=update`, or runs `window.askUpdate()` in one open,
 which makes the pill's click there, so the ask is the window's
-(`updateask.go`, `update-ask-window.test.cjs`, Kelen_Yc on X). A page
+(`updateask.go`, Kelen_Yc on X). A page
 with no window to open (204) restarts as before. The window and magpie
 web's page both follow `show`, and asks with `all` (the What's new row's
 Open) have the notes whatever the setting. Settings that can't be read
@@ -2948,8 +2945,7 @@ from before reads Off as off, and a save from such a magpie that turns
 `noWhatsNew` on sets Off, off again clears Off. A save that sends neither
 keeps both. See `TestWhatsNewSwitchOffKeepsItShut`,
 `TestWhatsNewWhenAfterARestartToUpdate`,
-`TestWhatsNewAndTheOldSwitchFollowEachOther` and
-`whats-new-switch.test.cjs`.
+`TestWhatsNewAndTheOldSwitchFollowEachOther`.
 
 While an update waits (ready, available, downloading or found), the same
 range is the releases after the one installed up to that update, all
@@ -2959,7 +2955,7 @@ say, and the route sends those alone, with `total` when MostNotes cut
 them. So the dialog's Not installed yet heading and its count line name
 one range (AlanWang1027713 on X: 0.1.5476 – 0.1.5477 over 22 releases
 from 0.1.5456). See `TestWhatsNewListsEveryReleaseUpToTheWaitingUpdate`,
-`TestWhatsNewKeyedByChannel` and `whats-new.test.cjs`.
+`TestWhatsNewKeyedByChannel`.
 
 The notes put what the user uses first (neko1990 on X). `wnTies` in
 [`whatsnew.js`](../../internal/gui/assets/whatsnew.js) gathers the names
@@ -2972,8 +2968,7 @@ a line naming one of the user's comes first in its section, a line naming
 only unused ones moves under a closed Other changes fold under its
 heading, and a line naming none stays. With nothing used, or the lists
 not had within 1.5 s, the notes are drawn as before. The dialog after an
-update, Settings' and the update's ask all do it. See
-`whats-new-focus.test.cjs`.
+update, Settings' and the update's ask all do it.
 
 Each kind's lines are grouped by area (tw2k on X). The release's notes
 name an area with a `###` heading under its kind (`## Features` /
@@ -2996,7 +2991,7 @@ when no line in a kind has an area the kind is drawn as before.
 from before areas gets the notes without the area headings: the site's
 `/api/notes` takes them out (`withoutAreas`) unless the app sends
 `areas=1`, which `update.siteNotes` does. See
-`whats-new-areas.test.cjs`, `site/notes.test.mjs` and the worker test
+`site/notes.test.mjs` and the worker test
 "notes: /api/notes takes the area headings out unless the app says
 areas=1".
 
@@ -3015,8 +3010,7 @@ A dialog under 640px (a container query, and every engine without them)
 has no outline: a bar pinned at the notes' top (`.wn-pin`, sticky, its
 edges fitted to the notes' padding) names the kind and area being read
 once the kind's heading has scrolled out. The dialog after an update,
-Settings' and the update's ask all do it. See
-`whats-new-outline.test.cjs`.
+Settings' and the update's ask all do it.
 
 ### When an update downloads (upstream)
 
@@ -3076,7 +3070,7 @@ A download that fails ends the wait and the card says why (`error`). See
 `TestRestartTakesTheNewestOut`, `TestUpdateStagedGivesWayToNewer`,
 `TestRestartAfterItsDownloadDoesNotAskAgain`,
 `TestRestartPutsInTheClickedDownload`,
-`TestRestartClickOutlastsASlowFeed` and `update-restart-check.test.cjs`.
+`TestRestartClickOutlastsASlowFeed`.
 
 One download runs at a time (`begin` refuses a check while one is under
 way). A check that comes meanwhile sets `again` (`supersede`), and once
@@ -3424,7 +3418,7 @@ app.go; `fullHeld` lets `/api/update` say `using` without asking the
 main thread under the updater's lock). See
 `TestAutoRestartWaitsWhileTheWindowIsUsed`,
 `TestAutoRestartWaitsWhileTheWindowIsFullScreen`,
-`TestTerminalUpdateWaitsWhileTheWindowIsUsed` and `update-using.test.cjs`.
+`TestTerminalUpdateWaitsWhileTheWindowIsUsed`.
 
 The app and `magpie web` open together each have an updater of their own
 over the same program, and the gateway's ask reaches only the one serving
@@ -3449,8 +3443,7 @@ process. See `TestAnotherMagpiesUpdateRestartsThisOne`,
 `TestAnotherMagpiesUpdateWaitsForTheGatewayThenRestarts`,
 `TestUpdateClickedOverAnothersIsNotFollowedAgain` and
 `TestBootNamesTheVersionThatServedThePage` in
-[`update_follow_test.go`](../../internal/gui/update_follow_test.go), and
-`update-served-anew.test.cjs`.
+[`update_follow_test.go`](../../internal/gui/update_follow_test.go).
 
 The page names the generated boot script `boot.js?v=<version>` (#7494,
 MRQC-st), so a reload after an update asks for the new version's address
@@ -3513,8 +3506,7 @@ and nothing else, and restarts once idle. The sender's row says
 "updating to v…" (`pushed`). Containers, package managers' copies,
 folders it can't write and builds from source refuse with the same
 reasons as an ask. See `TestPushNeedsTheSignature`, `TestPushTaken`,
-`TestPushNeedsAFullKey`, `TestPushRemoteUpdate` and
-`push-update.test.cjs`.
+`TestPushNeedsAFullKey` and `TestPushRemoteUpdate`.
 
 See `TestRestartHandsTheGatewayOver` (the new version a second process,
 a stream across the restart finishing whole, requests during it answered,
@@ -3524,8 +3516,7 @@ and the old one quitting only after its stream) and
 `TestRestartWaitsForWhatAHandoverCantCarry` in
 [`handover_test.go`](../../internal/gui/handover_test.go), the gateway's
 [`handover_test.go`](../../internal/gateway/handover_test.go), the
-socket passing in [`handoff_test.go`](../../internal/handoff/handoff_test.go),
-and `update-wait.test.cjs`.
+socket passing in [`handoff_test.go`](../../internal/handoff/handoff_test.go).
 
 ### Restart magpie, with no update
 
@@ -3692,14 +3683,15 @@ go test -run TestMainWindow ./internal/gui
 GOARCH=amd64 CGO_ENABLED=1 go test -run TestMainWindow ./internal/gui  # as for an Intel Mac
 go test -run TestWebView2 ./internal/gui   # on Windows: Wails' runtime lookup, missing and present
 go test -v ./internal/fonts         # native discovery on each desktop OS
-make test-ui                      # every internal/gui/tests/*.test.cjs, Chromium and WebKit
+make test-ui                      # GUI logic and guards, without a browser
+make test-ui-smoke                # core flows, Chromium and WebKit
 BROWSER=webkit node --test internal/gui/tests/click-scroll.test.cjs
 ```
 
-`make test-ui` needs Node.js and Playwright (`playwright install chromium
-webkit`). Set `NODE_PATH` when Playwright is installed outside the repo. The
-Test workflow in CI does not run this suite, so a GUI change must run it
-locally and report the result. See [`tests/README.md`](../../internal/gui/tests/README.md).
+CI runs `make test-ui` in Node. The smoke and targeted browser checks also
+need Playwright and its Chromium and WebKit binaries. Set `NODE_PATH` when
+Playwright is installed outside the repo. There is no whole-browser-suite
+target: run the checks for the behavior and surfaces changed. See [`tests/README.md`](../../internal/gui/tests/README.md).
 
 `TestMainWindowCorners` and `TestMainWindowRightToLeft` run on a Mac with a
 desktop session, as CI's macOS job has, and show a few windows for some

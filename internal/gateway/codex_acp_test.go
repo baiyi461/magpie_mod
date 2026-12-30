@@ -128,25 +128,3 @@ func TestCodexACPHeadersReachRemoteMagpie(t *testing.T) {
 		t.Errorf("other agent: %v", f.head)
 	}
 }
-
-// A key+URL relay that serves only Codex gets the adapter's turn as Codex
-// sent it, as it does Codex CLI's (TestCodexHeadersReachKeyedRelay).
-func TestCodexACPHeadersReachKeyedRelay(t *testing.T) {
-	f := &fake{t: t, ctype: "application/json", reply: `{"id":"r","object":"response","status":"completed","output":[]}`}
-	setup(t, provider.Responses, f)
-	in := codexACPTurn()
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest("POST", "/v1/responses", strings.NewReader(`{"model":"fake/m1","input":"hi","stream":false}`))
-	for k, v := range in {
-		req.Header[k] = v
-	}
-	New().Handler().ServeHTTP(rec, req)
-	if rec.Code != 200 || f.calls == 0 {
-		t.Fatalf("%d %s", rec.Code, rec.Body.String())
-	}
-	for _, k := range []string{"User-Agent", "Originator", "Version", "X-Codex-Window-Id", "X-Codex-Turn-Metadata"} {
-		if got := f.head.Get(k); got != in.Get(k) {
-			t.Errorf("%s: got %q, want %q", k, got, in.Get(k))
-		}
-	}
-}

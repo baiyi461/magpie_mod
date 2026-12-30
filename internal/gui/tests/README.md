@@ -1,3 +1,22 @@
+# Running the GUI checks
+
+| Command from the repository root | Coverage | Requirements |
+| --- | --- | --- |
+| `make test-ui` | GUI logic, request sequencing, translations and source guards; the same target CI runs | Node.js; no browser or Playwright |
+| `make test-ui-smoke` | Gateway mode, provider setup, Routing navigation, and restart | Playwright with Chromium and WebKit |
+
+There is no all-browser-tests target. For a browser behavior changed outside
+smoke coverage, run `node --test internal/gui/tests/<name>.test.cjs`.
+Test the behavior in Node when it doesn't depend on an actual browser;
+keep Playwright for interactions, layout, focus, and webview compatibility.
+Do not add another browser case when a retained case already checks the
+same behavior on the same surface. For peripheral features, keep one
+representative case unless another catches a different failure. For
+example, `phone-header-fit.test.cjs` checks the narrow header and its CSS
+fallback with real browsers; it does not need an update-state matrix. The
+tests below document the specific browser or product contracts each file
+covers.
+
 # Theme switch in one frame
 
 `theme-one-frame.test.cjs` checks that a change of theme reaches every
@@ -43,17 +62,6 @@ picked as one animation of its own, not a style write each frame
 1100px and 420px (the sidebar opened by its button), Chromium and WebKit;
 `MAGPIE_ASSETS` selects older assets to see it fail, `BROWSER`, `LANGS`
 and `WIDTHS` narrow a run.
-
-# context-mode and old Node.js
-
-`library-ctxmode-node.test.cjs` checks what context-mode's tab says about
-Node.js (999gml269557 on X: several installed, and only "too old" said).
-With none new enough, the ones that are here are named with where they are
-and nothing can be switched on; with one that is, only an agent that runs
-context-mode on the terminal's own old one (Pi) says so, and it can be
-switched off but not on. In five languages at 980px and 380px, Chromium and
-WebKit; `MAGPIE_ASSETS` selects older assets to see it fail, `BROWSER`
-narrows a run.
 
 # Dropdown browser regression
 
@@ -1761,58 +1769,12 @@ allowed, it glides once, for as long and on the curve it had. Chromium and
 WebKit, six languages, 900 or 440px and the panel's 420px. `MAGPIE_ASSETS`
 selects older assets to see it fail.
 
-`update-check.test.cjs` checks the version row: the button stays, dimmed,
-through a check, a second click asks nothing, and the answer puts it back.
-A read still out cannot draw "checking" over that answer. A row drawn again
-while the check runs keeps the button and catches up when the check answers.
-A failed check gives the button back, and a check already under way shows
-the button without starting another. The page stays where it was. English
-and Chinese.
-
-`update-wait.test.cjs` checks a restart to update with the gateway busy
-(#577): Settings → Version says what is in flight (requests, Claude Code
-turns awaiting tool results), Restart to update then waits with "Restart
-now" and "Cancel", the counts follow the gateway, a wait that ran out says
-so, and with nothing in flight the click restarts at once. The header's
-Update pill waits on its click and restarts at once on the next (not on a
-double click's second half). No click moves the page, no coloured left
-border. English and Chinese.
-
 `refresh-page.test.cjs` checks the header's refresh reads again what the
 page shown draws (#844): on Agents it looks for the agents again (one just
 installed shows, and leaves Install another agent), on Usage it reads the
 allowances afresh, on Providers it refreshes the model lists. It never looks
 for a newer magpie (Settings › About's Check does), its tooltip says what it
 reads, and no click moves the page. Window and panel, English and Chinese.
-
-`update-hide.test.cjs` keeps the header's Update pill away when asked (Wang
-Hsiaohi on Discord): its ×, shown with the pointer over the pill, hides it for
-that version, through a reload, until a newer one is out; a right-click does
-the same. Settings → Update button says which version it is hidden for, with
-Show again, and turns it off for good; the version row still offers the
-restart. No click moves the page. Panel and window, English and Chinese.
-
-`phone-update-pill.test.cjs` measures magpie web's header on a phone (rigentei
-on X: the downloading pill pushed Settings off the edge): with the Update pill
-in every state, a plugin's page at work and Back beside it, at 320 to 768px,
-in every language, light and dark, and in light before `phonetop.js` has
-loaded, each button is inside the window, over no other and takes its tap. The
-pill at work is a ring with the percent, whose number is inside it up to 100%,
-whose words stay for a screen reader, and which doesn't turn under reduced
-motion; nothing in the header moves as the percent and the speed change.
-
-`update-download-percent.test.cjs` checks the Update pill while a failed
-update downloads again (inaction on Discord): with the size known and
-nothing in yet it says 0%, with no size "Downloading…", then the percent —
-never NaN, which it said while the answer left `done` out. The click doesn't
-move the page. English and Chinese.
-
-`update-auto.test.cjs` checks Settings → Automatic updates (#472): on, every
-6 h, with nothing set; Update check interval saves 30 min, 1 h, 6 h or 24 h; Off is
-saved and kept through a reload, the interval staying in place, dimmed, for
-when it is on again; the version row, not asked yet, says automatic updates
-are off and its Check asks the backend. No click moves the page. English and
-Chinese, Chromium and WebKit.
 
 `add-sheet.test.cjs` opens the Providers page's add sheet as quiet rows:
 Subscriptions, Vendors, Relays and On this machine, each with its word on
@@ -2622,37 +2584,6 @@ stays) and Pick all; the Add sends the models picked. No click moves the
 page, nothing has a left-border accent, and every string has its Chinese.
 The API is faked.
 
-`whats-new.test.cjs` shows what changed after an update (a Discord user:
-to see whether their issue was fixed): after an upgrade the window opens a
-dialog with every release's notes since the version last run, newest first,
-once (the app is told they were seen, and a reload shows nothing); a fresh
-install and the tray's panel show nothing, and magpie web's page shows it as
-the window does. Headings, bullets, bold and code are drawn, #464 links the
-issue and, like a markdown link, opens in the browser through the app (in a
-tab in magpie web) without moving the page; a javascript: link stays text and
-HTML in the notes is shown as text, never run. Settings' What's new row (under
-Version) opens them again, the waiting update's notes first, marked Not installed
-yet. The dialog shown by itself has "Don't show again today" (#525), told
-to the app (whatsnew/today) as it is ticked or unticked, without moving the
-page; Settings' notes have no such box. Whether it shows at all after a
-restart to update is the app's (TestWhatsNewQuietAfterRestartToUpdate). No
-left-border accent, every string in Chinese. Chromium and WebKit,
-English and Chinese, API faked.
-
-`whats-new-outline.test.cjs` gives long notes an outline (tw2k on X).
-Two releases' notes in three kinds and eleven areas: the outline beside
-the notes lists each kind with its areas indented under it, in the notes'
-order; a click (and Enter after Tab, Alt+Tab in WebKit on a Mac) scrolls
-the item's heading to the notes' top and never the page, and marks it;
-the mark follows the reader's scroll, with the kind it is under, and at
-the end marks the last area. At 420px there is no outline: a bar pinned at
-the notes' top names the kind and area being read once the kind's heading
-has scrolled out, over the notes and no wider. One long release does the
-same, short notes get neither and keep the 600px sheet, and the update's
-ask has the same outline. English, Chinese headings for zh, zh-TW, ja and
-de; 900px and 420px; Chromium and WebKit; `MAGPIE_ASSETS` selects older
-assets to see it fail, `BROWSER` narrows a run. The API is faked.
-
 `sessions-manage.test.cjs` opens the Sessions page (TJHHHH on Discord): an
 agent's sessions by the folder they ran in, the latest folder open, each with
 its resume command; unfolding a folder, opening a row and picking a session
@@ -3414,17 +3345,13 @@ card's look buttons and the import sheet's app tabs are read the same way.
 Light, dark and system dark, English and Chinese, Chromium and WebKit; the
 API is faked, `MAGPIE_ASSETS` selects older assets to see it fail.
 
-With Node.js and Playwright available, `make test-ui` manually runs the whole suite:
-every `internal/gui/tests/*.test.cjs`, discovered automatically. Files are
-independent and run a few at a time (`UI_TEST_CONCURRENCY`, default 2); set
-`UI_TEST_CONCURRENCY=1` to run one at a time when diagnosing a flaky file.
+`make test-ui-smoke` runs only the journeys named in the Makefile. Where a
+file supports `LANGS`, smoke samples English and Simplified Chinese
+(`UI_SMOKE_LANGS`); running the file directly still checks all its languages
+by default. Files run a few at a time (`UI_TEST_CONCURRENCY`, default 2).
 A test that runs past `UI_TEST_TIMEOUT` (default 30 minutes; a test's own
 `timeout` wins) fails, and its file's process exits with its browsers, so a
 hung file can't hold a machine's suite lock (#8534).
-
-```sh
-make test-ui
-```
 
 If Playwright is installed outside the repository, set `NODE_PATH` to the
 directory containing its package. The suite uses Playwright's Chromium and
@@ -3436,10 +3363,9 @@ instead of Playwright's Chromium.
 
 Set `BROWSER=chromium` or `BROWSER=webkit` for one engine. Set `ARTIFACT_DIR` to
 an external directory to retain screenshots and Playwright traces, including
-failed assertions. These browser checks run through `make test-ui`, separately
-from `make test` (which is Go only) and from the UI preview workflow (which
-only records screenshots).
-The Test workflow does not run this suite.
+failed assertions. These browser checks run separately from `make test`
+(which is Go only) and from the UI preview workflow (which records screenshots).
+The Test workflow runs the browserless `make test-ui` target only.
 
 `quota-refresh-plan-balance.test.cjs` refreshes an Ollama Cloud key whose
 plan and credits are two cards of one account (one key, and two named keys),
@@ -3519,7 +3445,7 @@ reads in the new orders. It runs in Chromium and WebKit, in English and
 Chinese:
 
 ```sh
-node --test internal/gui/tests/routing-account-order.test.cjs internal/gui/tests/update-auto.test.cjs
+node --test internal/gui/tests/routing-account-order.test.cjs
 ```
 
 `seg-contrast.test.cjs` checks the header's view switch and the text buttons
@@ -3837,32 +3763,6 @@ WebKit; the API is faked, no shell profile is read or written.
 node --test internal/gui/tests/cli-path.test.cjs
 ```
 
-`update-mirror.test.cjs` checks Settings › About › Download source (#893):
-the row says updates come from usemagpie.ai, then GitHub; Use a mirror… opens an address field,
-an http:// address is refused with the reason in red and the draft kept, an
-https:// one saved with Enter posts `/api/settings/update-mirror` and is
-shown, and Remove mirror posts an empty mirror. A download that failed through
-the mirror says so on the Version row and offers Download from GitHub, which
-posts the empty mirror then `/api/update/install`. No native select, no left
-border, no click scrolls. English and Chinese, Chromium and WebKit; the API
-is faked.
-
-```sh
-node --test internal/gui/tests/update-mirror.test.cjs
-```
-
-`update-network.test.cjs` checks the Version row after a download the
-network broke off (`network` in `/api/update`, AIMetaPhD on X): it says
-the download broke off, a network problem, and that Check tries again or
-the release page has it, with no address and no raw error in the row.
-Check asks `/api/update/check` again, and the release page is offered.
-Every language, Chromium and WebKit, at 1100 and 390 wide, no sideways
-scroll; the API is faked.
-
-```sh
-node --test internal/gui/tests/update-network.test.cjs
-```
-
 `lane-limit.test.cjs` checks each key's and account's own limit on requests
 at once (#892): its row's pill says what runs and waits under it while
 requests are out ("1/1 running · 2 queued"), read again from `/api/lanes`
@@ -3901,16 +3801,6 @@ older assets; `ARTIFACT_DIR` keeps a screenshot of each.
 
 ```sh
 node --test internal/gui/tests/ledger-badge-narrow.test.cjs
-```
-
-`library-rtk-nohook.test.cjs` checks that an agent RTK has no hook for
-(DeepSeek Harness) is listed in Library › RTK with a No RTK hook tag saying
-why, and that its switch can't be turned on, while Pi's can. Grok Build's
-tag gives its own reason and rtk-ai/rtk#2136, never dsh's #3847. English
-and Chinese, Chromium and WebKit.
-
-```sh
-node --test internal/gui/tests/library-rtk-nohook.test.cjs
 ```
 
 ## Local Provider Discovery

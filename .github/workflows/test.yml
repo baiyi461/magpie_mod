@@ -216,11 +216,11 @@ jobs:
         run: go test -race -tags "${{ steps.tags.outputs.tags }}" ./internal/provider/ -run '^Test(LoginUsage|SubscriptionUsageEachAccount)'
 
       # Some tests fake a home through $HOME, which Windows doesn't read
-      # (USERPROFILE), or assume Unix file modes. Compile the full suite
-      # on Windows and run the isolated native checks below.
+      # (USERPROFILE), or assume Unix file modes. Compile and link the full
+      # suite without invoking every TestMain; run the native checks below.
       - name: Compile tests
         if: runner.os == 'Windows'
-        run: go test -run '^$' ./...
+        run: go test -c -o NUL ./...
 
       # These checks use in-memory errors and loopback test servers. Run
       # the native Winsock refusal case rather than only compiling it.
@@ -365,9 +365,6 @@ jobs:
         run: |
           sh -n site/public/install.sh
           node --test site/*.test.mjs
-      - name: GUI guards that need no browser
+      - name: GUI logic and guards (no browser)
         if: matrix.goos == 'linux'
-        # the rest of internal/gui/tests needs Playwright and isn't run here;
-        # these read the sources, and went red on main after pushes that ran
-        # chosen GUI files only (#5425)
-        run: node --test internal/gui/tests/nav-timeout.test.cjs internal/gui/tests/page-going.test.cjs internal/gui/tests/i18n-keys.test.cjs internal/gui/tests/i18n-en-no-cjk.test.cjs
+        run: make test-ui

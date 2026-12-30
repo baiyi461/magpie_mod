@@ -62,8 +62,12 @@ function serve(lang, web) {
 // the page's boot under the whole suite's load (#3478)
 const boot = 15000;
 
+const languages = Object.keys(routing);
+const langs = process.env.LANGS ? process.env.LANGS.split(",") : languages;
+assert.ok(langs.every((lang) => languages.includes(lang)), `unsupported LANGS: ${langs}`);
+
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
-  for (const lang of Object.keys(routing)) {
+  for (const lang of langs) {
     for (const { width, web } of [{ width: 1280, web: false }, { width: 640, web: false }, { width: 420, web: true }]) {
       test(`${engine} ${lang} ${width}px${web ? " web" : " window"}: Routing groups opened from Routing go back to it`, async (t) => {
         const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));

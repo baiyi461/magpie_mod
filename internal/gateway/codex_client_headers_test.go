@@ -75,9 +75,10 @@ func TestCodexHeadersReachKeyedRelay(t *testing.T) {
 			for k, v := range h {
 				req.Header[k] = v
 			}
+			calls := f.calls
 			New().Handler().ServeHTTP(rec, req)
-			if rec.Code != 200 || f.calls == 0 {
-				t.Fatalf("%s %s: %d %s", c.proto, c.body, rec.Code, rec.Body.String())
+			if rec.Code != 200 || f.calls == calls {
+				t.Fatalf("%s %s: %d %s (upstream calls: %d)", c.proto, c.body, rec.Code, rec.Body.String(), f.calls-calls)
 			}
 		}
 
@@ -96,6 +97,17 @@ func TestCodexHeadersReachKeyedRelay(t *testing.T) {
 		for _, k := range secret[1:] {
 			if f.head.Get(k) != "" {
 				t.Errorf("%s: %s leaked", c.proto, k)
+			}
+		}
+
+		// The official ACP adapter also counts as Codex for a keyed Responses relay.
+		if c.proto == provider.Responses && c.ctype == "application/json" {
+			in := codexACPTurn()
+			send(in)
+			for _, k := range []string{"User-Agent", "Originator", "Version", "X-Codex-Window-Id", "X-Codex-Turn-Metadata"} {
+				if got := f.head.Get(k); got != in.Get(k) {
+					t.Errorf("codex-acp: %s: got %q, want %q", k, got, in.Get(k))
+				}
 			}
 		}
 

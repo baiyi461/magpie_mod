@@ -65,13 +65,15 @@ async function open(browser, lang, ctl, width) {
 
 const versionRow = (page, lang) => page.locator("#about .row.pref", { has: page.locator(".name", { hasText: words[lang].version }) }).first();
 const buttons = (row) => row.locator(".val button").evaluateAll((bs) => bs.map((b) => b.textContent));
+const langs = process.env.LANGS ? process.env.LANGS.split(",") : Object.keys(words);
+assert.ok(langs.every((lang) => Object.hasOwn(words, lang)), `unsupported LANGS: ${langs}`);
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
   test(engine + ": the Version row restarts magpie as it is", async (t) => {
     assert(["chromium", "webkit"].includes(engine), "BROWSER must be chromium or webkit");
     const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
     t.after(() => browser.close());
-    for (const lang of Object.keys(words)) {
+    for (const lang of langs) {
       const w = words[lang];
 
       for (const width of [900, 400]) {

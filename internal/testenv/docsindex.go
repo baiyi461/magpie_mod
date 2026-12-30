@@ -22,6 +22,19 @@ import (
 // CI's node tests after the push. A tree with no site/public/docs lists
 // nothing.
 func DocsIndexStale(root string) ([]string, error) {
+	return docsIndexStale(root, docsPageHash)
+}
+
+func docsPageHash(name string) (string, error) {
+	b, err := os.ReadFile(name)
+	if err != nil {
+		return "", err
+	}
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:]), nil
+}
+
+func docsIndexStale(root string, hashPage func(string) (string, error)) ([]string, error) {
 	pub := filepath.Join(root, "site", "public")
 	if _, err := os.Stat(filepath.Join(pub, "docs")); err != nil {
 		return nil, nil
@@ -51,15 +64,14 @@ func DocsIndexStale(root string) ([]string, error) {
 		if strings.HasSuffix(n, "/contributors.html") {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(pub, filepath.FromSlash(n)))
+		h, err := hashPage(filepath.Join(pub, filepath.FromSlash(n)))
 		if err != nil {
 			return nil, err
 		}
-		h := sha256.Sum256(b)
 		switch sum, ok := want[n]; {
 		case !ok:
 			stale = append(stale, n+" (new)")
-		case sum != hex.EncodeToString(h[:]):
+		case sum != h:
 			stale = append(stale, n)
 		}
 		delete(want, n)
@@ -94,6 +106,10 @@ func docsPages(pub string) ([]string, error) {
 // 5d7a1c2558 committed neither and 92c2f44262 only the first, with the
 // sums right each time (#11437).
 func SitemapStale(root string) ([]string, error) {
+	return sitemapStale(root, docsPageHash)
+}
+
+func sitemapStale(root string, hashPage func(string) (string, error)) ([]string, error) {
 	pub := filepath.Join(root, "site", "public")
 	if _, err := os.Stat(filepath.Join(pub, "docs")); err != nil {
 		return nil, nil
@@ -122,15 +138,14 @@ func SitemapStale(root string) ([]string, error) {
 	}
 	var stale []string
 	for _, n := range names {
-		b, err := os.ReadFile(filepath.Join(pub, filepath.FromSlash(n)))
+		h, err := hashPage(filepath.Join(pub, filepath.FromSlash(n)))
 		if err != nil {
 			return nil, err
 		}
-		h := sha256.Sum256(b)
 		switch k := kept[n]; {
 		case k == nil:
 			stale = append(stale, n+" (new)")
-		case k[1] != hex.EncodeToString(h[:]):
+		case k[1] != h:
 			stale = append(stale, n)
 		case shown[n] != k[0]:
 			stale = append(stale, n+" (its day in sitemap.xml)")
@@ -170,14 +185,31 @@ func docsIndexHere() error {
 		}
 		dir = up
 	}
+	return checkDocsIndexes(dir, docsPageHash)
+}
+
+func checkDocsIndexes(dir string, readHash func(string) (string, error)) error {
+	// Both checks use hashes from the same read of each page. Keep the
+	// cache only for this guard run; neither standalone check depends on it.
+	hashes := make(map[string]string)
+	hashPage := func(name string) (string, error) {
+		if h, ok := hashes[name]; ok {
+			return h, nil
+		}
+		h, err := readHash(name)
+		if err == nil {
+			hashes[name] = h
+		}
+		return h, err
+	}
 	for _, c := range []struct {
-		check func(string) ([]string, error)
+		check func(string, func(string) (string, error)) ([]string, error)
 		built string
 	}{
-		{DocsIndexStale, "llms-full.txt and search/*.json"},
-		{SitemapStale, "sitemap.xml and sitemap-dates.tsv"},
+		{docsIndexStale, "llms-full.txt and search/*.json"},
+		{sitemapStale, "sitemap.xml and sitemap-dates.tsv"},
 	} {
-		stale, err := c.check(dir)
+		stale, err := c.check(dir, hashPage)
 		if err != nil {
 			return fmt.Errorf("site's %s: %v", c.built, err)
 		}

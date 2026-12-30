@@ -43,6 +43,7 @@ function page(m = "window") {
       return new Promise((resolve, reject) => requests.push({ path, resolve, reject }));
     }
     ${section("const readTags =", "\n\n")} // sameRead, which the history's read asks
+    ${section("const usageOff =", "function quotasOpened(")}
     ${section("let quotasLoading =", "function periodDays(")}
     ${section("const quotaRefreshing =", "// familyQuota:")}
     const window = globalThis;

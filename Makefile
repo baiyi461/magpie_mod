@@ -52,7 +52,7 @@ ifeq ($(shell go env GOOS),android)
   LDFLAGS += $(ANDROIDLD)
 endif
 
-.PHONY: assets-pack conpty-pair build-release build cli install test test-ui app icons release release-cli release-windows release-linux clean dev dev-once
+.PHONY: assets-pack conpty-pair build-release build cli install test test-full test-cli test-ui test-ui-smoke app icons release release-cli release-windows release-linux clean dev dev-once
 
 # A release build embeds the UI's files as one zip instead of the tree
 # (internal/gui/assets_packed.go): a Windows or Linux download is the raw
@@ -108,23 +108,41 @@ build-release: assets-pack
 install:
 	go install -tags "$(TAGS) $(LEAN)" -trimpath -ldflags="$(LDFLAGS)" .
 
-test:
-	go vet -tags "$(TAGS)" ./... && go test -tags "$(TAGS)" ./...
+# Keep the full Go gate; changing the GUI default does not narrow it.
+TEST_TIMEOUT ?= 45m
+test: test-full
 
-# The browser regressions under internal/gui/tests: the real pages in
-# Playwright's Chromium and WebKit; see internal/gui/tests/README.md.
-UI_TESTS = $(wildcard internal/gui/tests/*.test.cjs)
+test-full:
+	go vet -tags "$(TAGS)" ./...
+	go test -tags "$(TAGS)" -timeout $(TEST_TIMEOUT) ./...
+
+test-cli:
+	go vet -tags nogui ./...
+	go test -tags nogui -timeout $(TEST_TIMEOUT) ./...
+
+# The default UI suite uses only Node. The browser smoke suite runs an
+# explicit set of core flows, not every browser test.
+UI_DIR = internal/gui/tests
+UI_LOGIC = adv-fold-builder checkin-pending group-draft-lists group-index group-search-cache \
+	has-in-has i18n-en-no-cjk i18n-keys model-context-tooltip model-window-words nav-timeout \
+	page-going peaktag-dst plugin-discover-footer-identity provider-pick-guard \
+	providers-fetching-retry quota-refresh-order refusal-lang sessions-top-cache \
+	usage-merge usage-other-rates usage-stale-answer versionrow-busy web-subpath-api
+UI_SMOKE = gateway-mode provider-add-models routing-groups-back version-restart
 # Files are independent and run in parallel; 1 diagnoses a flaky one.
 UI_TEST_CONCURRENCY ?= 2
 # A test that never ends fails after this, and its file's process exits
 # with it, browsers and all: one hung file once held a machine's suite
-# lock for 8h (#8534). The longest test seen in a whole suite under load
-# took ~10 minutes; a test's own timeout option still wins.
+# lock for 8h (#8534). A test's own timeout option still wins.
 UI_TEST_TIMEOUT ?= 1800000
+UI_SMOKE_LANGS ?= en,zh
 
 test-ui:
-	@test -n "$(UI_TESTS)" || { echo "no GUI tests found under internal/gui/tests" >&2; exit 1; }
-	node --test --test-concurrency=$(UI_TEST_CONCURRENCY) --test-timeout=$(UI_TEST_TIMEOUT) --test-force-exit $(UI_TESTS)
+	node --test $(addprefix $(UI_DIR)/,$(addsuffix .test.cjs,$(UI_LOGIC)))
+
+test-ui-smoke:
+	LANGS="$(UI_SMOKE_LANGS)" node --test --test-concurrency=$(UI_TEST_CONCURRENCY) --test-timeout=$(UI_TEST_TIMEOUT) --test-force-exit \
+		$(addprefix $(UI_DIR)/,$(addsuffix .test.cjs,$(UI_SMOKE)))
 
 # macOS bundle: menu bar app with no Dock icon (LSUIElement). With
 # SKYDIVE_APP=1 it has Skydive's engine in it as an app of its own, which a

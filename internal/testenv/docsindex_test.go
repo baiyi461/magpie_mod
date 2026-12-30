@@ -89,17 +89,45 @@ func TestSitemapStaleNamesEachChangedPage(t *testing.T) {
 		}
 	}
 	tsv, xml := "", "<url><loc>https://usemagpie.ai/</loc></url>\n"
+	llmsHash := sha256.Sum256([]byte("# Example\n"))
+	sums := hex.EncodeToString(llmsHash[:]) + "  llms.txt\n"
+	write("public/llms.txt", "# Example\n")
 	for _, n := range []string{"docs/a", "docs/contributors", "docs/zh/a", "docs/ja/a"} {
 		write("public/"+n+".html", n)
 		h := sha256.Sum256([]byte(n))
-		tsv += n + ".html\t2026-12-24\t" + hex.EncodeToString(h[:]) + "\n"
+		hash := hex.EncodeToString(h[:])
+		tsv += n + ".html\t2026-12-24\t" + hash + "\n"
+		if n != "docs/contributors" {
+			sums += hash + "  " + n + ".html\n"
+		}
 		xml += "<url><loc>https://usemagpie.ai/" + n + "</loc><lastmod>2026-12-24</lastmod></url>\n"
 	}
+	write("docs-index.sums", sums)
 	write("sitemap-dates.tsv", tsv)
 	write("public/sitemap.xml", xml)
 	want("current")
+	t.Run("both indexes hash each input once", func(t *testing.T) {
+		calls := map[string]int{}
+		if err := checkDocsIndexes(root, func(name string) (string, error) {
+			calls[name]++
+			return docsPageHash(name)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if len(calls) != 5 {
+			t.Fatalf("hashed %d distinct files, want 5 (four pages and llms.txt)", len(calls))
+		}
+		for name, n := range calls {
+			if n != 1 {
+				t.Errorf("hashed %s %d times, want once", name, n)
+			}
+		}
+	})
 	write("sitemap-dates.tsv", strings.Replace(tsv, "zh/a.html\t2026-12-24", "zh/a.html\t2026-12-25", 1))
 	want("a new day", "docs/zh/a.html (its day in sitemap.xml)")
+	if err := checkDocsIndexes(root, docsPageHash); err == nil || !strings.Contains(err.Error(), "docs/zh/a.html (its day in sitemap.xml)") {
+		t.Fatalf("combined check did not detect only the sitemap being stale: %v", err)
+	}
 	write("sitemap-dates.tsv", tsv)
 	write("public/docs/contributors.html", "changed")
 	write("public/docs/b.html", "b")
