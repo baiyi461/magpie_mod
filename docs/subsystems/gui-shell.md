@@ -2828,7 +2828,9 @@ See `TestGatewayPauseAndResume`, `TestGatewayPauseRollsBack`,
 `TestGatewayResumesOnWire`, `TestGatewayPauseFileUnreadable`,
 `TestTrayMenuLabels` and `gateway-pause.test.cjs`.
 
-### The Update pill and its 3-day ×
+### The Update pill and its 3-day × (upstream)
+
+The fork does not run this application update flow.
 
 The header's Update pill (window and tray panel alike) lights as soon as a
 newer version is downloaded and waiting (`ready`), found with downloads off
@@ -2885,7 +2887,9 @@ request lets every window offer the update again. See
 `TestUpdateClickedDownloadStaysSharedBetweenWindows` and
 `update-window-state.test.cjs`.
 
-### What's new since the last update
+### What's new since the last update (upstream)
+
+The fork does not run this application update flow.
 
 Settings' Since last update range starts at the release run before the
 last upgrade, after a restart too (#6640). `whatsNew.start` in
@@ -3014,7 +3018,9 @@ once the kind's heading has scrolled out. The dialog after an update,
 Settings' and the update's ask all do it. See
 `whats-new-outline.test.cjs`.
 
-### When an update downloads
+### When an update downloads (upstream)
+
+The fork does not run this application update flow.
 
 With downloads automatic (`NoAutoDownload` off, the default), a version
 magpie finds is downloaded at once, in the background, by whichever check
@@ -3082,7 +3088,9 @@ not at the next `UpdateEvery`. See `TestUpdateClockFetchesNewerThanWaiting`,
 `TestUpdateCheckDuringDownloadTakesNewer`,
 `TestUpdateWaitingRestartKeepsItsDownload` and `TestUpdateFetchDue`.
 
-### A restart to update hands the gateway over
+### A restart to update hands the gateway over (upstream)
+
+The fork does not run this application update flow.
 
 On a Mac and on Linux, a restart into a downloaded update (the Update pill,
 Settings › Version, the tray's Restart to update, Restart automatically)
@@ -3521,37 +3529,23 @@ and `update-wait.test.cjs`.
 
 ### Restart magpie, with no update
 
-What a user changes is meant to apply live, and most of it does; a restart
-is the way out for what doesn't yet, without quitting and opening magpie by
-hand (yansheng1003 on X: "请在刷新旁边增加一个重启按钮"). Settings › Version
-has **Restart only** beside Check while no update is on
-offer, named for what it does: a bare Restart beside Check read as
-installing an update (realfxw on X restarted again and again on a
-version newer than Daily's). It isn't shown once one is
-found, downloading, downloaded (its Restart to update is the only one) or
-blocked, nor with a newer version named or a download failed, whose own
-buttons fill a narrow row (`renderUpdate`), and the tray's
-restart item is always there: *Restart magpie*, *Restart to Update* once
-one is ready (`trayMenuLabels`).
+Settings › About displays the local version and a **Restart** button. The
+tray also has **Restart magpie**. Neither checks for or installs an update.
+Both go through `restartSelfNow` in [`restart.go`](../../internal/gui/restart.go):
+on a Mac and Linux `beginHandover` can keep gateway requests going;
+elsewhere the replacement opens after this process exits.
 
-Both go through `restartSelfNow` in [`restart.go`](../../internal/gui/restart.go),
-the updater's restart with nothing to install: `beginHandover` on a Mac and
-Linux, so the gateway's requests carry on, else `update.Relaunch` or
-`relaunchBinary` once this magpie has exited (Windows; requests in flight
-there are cut). An update ready is installed on the way (`restartToUpdate`).
-The page's `POST /api/restart {view}` answers 204 and quits (`leave`); a
-relaunch that can't be arranged answers 400 and magpie runs on, the row
-saying "Couldn't restart magpie". A browser on the app's page restarts the
-app; `magpie web` runs again in its place (`webReexec`). `/api/update`
-carries `run`, when this run started, and a browser's page reloads once a
-run other than the one it restarted answers (`restartSelf` in
-versionrow.js, imported when Restart is pressed). Every page of Settings is
+The page's `POST /api/restart {view}` answers 204 and quits (`leave`); if
+a relaunch cannot be arranged it answers 400 and magpie keeps running.
+`magpie web` runs again in its place (`webReexec`). A browser page reloads
+when `GET /api/restart` returns a different local process identifier;
+the native window reopens on its own. Every page of Settings is
 drawn from one read of `/api/settings`; one that fails says so in the view
 with Try again and is read again by itself, at 2, 4, 8 s up to every 30 s
 (settingsunread.js, `settingsUnread`), where before the pages were left
 blank with the error in the footer for 8 s (WaiooT on X,
 `settings-unread.test.cjs`). See
-`TestRestartStartsMagpieAgain`, `TestUpdateSaysItsRun`,
+`TestRestartStartsMagpieAgain`, `TestApplicationUpdateRoutesAreNotServed`,
 `TestTrayMenuLabels` and `version-restart.test.cjs`.
 
 ### Where Windows installs magpie

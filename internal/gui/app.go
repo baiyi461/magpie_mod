@@ -504,8 +504,6 @@ func Run(version string, showMain bool, link string) error {
 		Mac:            application.MacOptions{ActivationPolicy: policy},
 		Windows:        windowsOptions(),
 		Linux:          linuxOptions(),
-		// A version downloaded but not restarted into is installed on the
-		// way out, so the next launch is the new one.
 		// Quitting doesn't come back to main on a Mac (NSApp terminate:
 		// exits), so the CLIs still being asked something end here.
 		// Account failover magpie wrote into Codex goes with the gateway
@@ -528,7 +526,6 @@ func Run(version string, showMain bool, link string) error {
 			}
 			finishAgentRoutesOnQuit()
 			saveSessionsOnQuit()
-			updates.install(false)
 		},
 		// Wails exits on some webview errors; say why before it does.
 		ErrorHandler: func(err error) {
@@ -636,40 +633,17 @@ func Run(version string, showMain bool, link string) error {
 			}
 		}()
 	})
-	var ready string // the version waiting for a restart; on the main thread
 	restart.OnClick(func(*application.Context) {
-		// the window comes back if it was open; the tray alone if not
-		if updates.json().State != "ready" {
-			// no update: magpie as it is (restart.go), its requests
-			// handed over where the gateway can be
-			go func() {
-				if restartSelfNow(false, h.MainShown(), "") {
-					leave(h.app.Quit)
-				}
-			}()
-			return
-		}
-		// on Before updating, what changed comes first, in the window
-		// (updateask.go)
-		if waiting, _ := updates.waitingFor(); trayAsksFirst(updates.json(), waiting, settings.Shared().WhatsNewWhen()) {
-			go h.AskUpdate()
-			return
-		}
-		now := func() bool {
-			if restartToUpdate(false, h.MainShown(), "") {
+		// Hand the gateway to the replacement where it can be handed over.
+		go func() {
+			if restartSelfNow(false, h.MainShown(), "") {
 				leave(h.app.Quit)
-				return true
 			}
-			return false
-		}
-		updates.restartAsked(now)
+		}()
 	})
 	quit.OnClick(func(*application.Context) { go h.AskQuit() })
 	relabel := func() {
-		l := trayMenuLabels(trayLang(settings.Shared().Lang, systemLang), version, ready, pausedNow())
-		if waiting, b := updates.waitingFor(); waiting && ready != "" {
-			l.restart = trayRestartNow(trayLang(settings.Shared().Lang, systemLang), b)
-		}
+		l := trayMenuLabels(trayLang(settings.Shared().Lang, systemLang), version, "", pausedNow())
 		labelTray(items, l)
 		if appQuit != nil {
 			appQuit.SetLabel(l.quit)
@@ -677,27 +651,6 @@ func Run(version string, showMain bool, link string) error {
 	}
 	onLang = func() { application.InvokeSync(relabel) }
 	onPaused = onLang
-	updates.onReady = func(v string) {
-		application.InvokeSync(func() {
-			ready = v
-			relabel()
-		})
-	}
-	updates.onWait = func() { application.InvokeSync(relabel) }
-	// Settings' AutoRestart, and the other restarts nobody clicked: back
-	// as the window is now, behind the app in front (restartBySelf), and
-	// not while it is full screen (heldAt)
-	fullscreen := h.mainFullscreen
-	inFullscreen.Store(&fullscreen)
-	updates.autoRestart = func() bool {
-		if restartBySelf(h.mainAsLeft()) {
-			leave(h.app.Quit)
-			return true
-		}
-		return false
-	}
-	updates.start()
-	news.start()
 	// the library written into the agents again, once: one installed or
 	// updated since (or an edit by hand) gets it without a visit to the page
 	go func() {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"maps"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -15,7 +14,7 @@ import (
 // agent through magpie's MCP server, the TUI, sync, a restored backup, the
 // page of another magpie on this computer, an editor. What reads it as it
 // goes follows by itself. The rest (the menu bar, the Dock, the fonts, the
-// tray menu's language, the update check) was told by the page's own save
+// tray menu's language) was told by the page's own save
 // alone, so `magpie settings set trayNoActivity on` changed nothing until a
 // restart (huipeng on Discord). settingsFollower tells it whoever saved.
 
@@ -69,14 +68,7 @@ func (f *settingsFollower) tellLocked(was *settings.Settings, note bool) {
 		f.mu.Unlock()
 		return
 	}
-	// begun under the lock, so the page's save that finds a look was first
-	// is still answered after it: the page stops asking on the old error
-	// (#294)
-	ask := updateAskedBy(now, was) && updates.beginAsked()
 	f.mu.Unlock()
-	if ask {
-		go updates.run()
-	}
 	settingsChanged(now, was)
 }
 
@@ -93,20 +85,6 @@ func keepSettingsFollowed(ctx context.Context) {
 		case <-t.C:
 		}
 	}
-}
-
-// updateAskedBy says whether the change has the update feed asked again.
-func updateAskedBy(now, was *settings.Settings) bool {
-	// an update check that failed, without the proxy set just now, is
-	// tried again through it, not in six hours (#294)
-	if strings.TrimSpace(now.Proxy) != strings.TrimSpace(was.Proxy) && updates.json().State == "error" {
-		return true
-	}
-	// another update channel: the feed is asked again on it, so the version
-	// row and the header's Update follow (a download from every version is
-	// dropped on Stable, run), unless automatic updates are off and nothing
-	// was found
-	return now.UpdateChannel != was.UpdateChannel && (!now.NoAutoUpdate || updates.json().Latest != "")
 }
 
 // settingsChanged tells what is told of the settings that they changed from

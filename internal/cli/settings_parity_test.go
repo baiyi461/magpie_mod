@@ -235,7 +235,6 @@ var cliForRoute = map[string]string{
 	"POST /api/settings/search-api":        "magpie search",
 	"POST /api/settings/search-key":        "magpie search",
 	"POST /api/settings/search-count":      "magpie search count",
-	"POST /api/settings/update-mirror":     "magpie update mirror",
 	"POST /api/sync":                       "magpie sync",
 	"GET /api/davsync":                     "magpie webdav",
 	"POST /api/backup/export":              "magpie backup",
@@ -296,15 +295,12 @@ var cliForRoute = map[string]string{
 	"GET /api/usage/requests.csv":          "magpie usage --csv",
 	"POST /api/usage/workbuddy-checkin":    "magpie accounts checkin",
 	"POST /api/agents/signin/{id}":         "magpie accounts signin",
-	"GET /api/update":                      "magpie update check",
-	"POST /api/update/check":               "magpie update check",
 	"POST /api/settings/agent-compact":     "magpie model compact",
 	"POST /api/settings/agent-compact-pct": "magpie model compact-pct",
 	"POST /api/settings/agent-contexts":    "magpie model window",
 	"POST /api/settings/agent-suffix":      "magpie model suffix",
 	"POST /api/settings/context-cap":       "magpie model context-cap",
 	"POST /api/settings/context-cap-mode":  "magpie model context-cap",
-	"POST /api/update/install":             "magpie update",
 	"GET /api/model-price":                 "magpie model price",
 	"POST /api/model-price":                "magpie model price",
 	"GET /api/model-price/models":          "magpie model price <model> like",
@@ -337,6 +333,8 @@ var notYet = map[string]string{
 	"GET /api/appearance/folder/thumb":           W,  // wallpaperdir.go
 	"GET /api/quit":                              W,  // api.go: the window's Quit question
 	"POST /api/quit/disconnect":                  W,  // api.go: the Quit question's Disconnect and quit, which quits the app
+	"GET /api/restart":                           W,  // restart.go: a browser sees when the replacement process is ready
+	"POST /api/settings/update-mirror":           S2, // legacy setting only; this build does not check for releases
 	"POST /api/restart":                          W,  // restart.go: the app starting itself again, as the tray's Restart magpie does
 	"POST /api/page-away":                        W,  // api.go: the page says it went from view, so its caches can go
 	"GET /api/remote":                            W,  // remote.go: another magpie opened in a window of the app
@@ -736,11 +734,6 @@ var notYet = map[string]string{
 	"POST /api/usage/quotas/refresh":             U,  // usage.go
 	"POST /api/usage/requests/export":            U,  // usage.go
 	"POST /api/usage/trae-checkin":               U,  // usage.go
-	"GET /api/update/notes":                      W,  // update.go
-	"POST /api/update/using":                     W,  // update.go
-	"GET /api/whatsnew":                          W,  // whatsnew.go
-	"POST /api/whatsnew/seen":                    W,  // whatsnew.go
-	"POST /api/whatsnew/today":                   W,  // whatsnew.go
 }
 
 // guiRoutes are the /api routes internal/gui serves, as "METHOD /path".

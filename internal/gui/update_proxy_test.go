@@ -4,78 +4,51 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
-	"runtime"
+	"strconv"
 	"strings"
-	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/yetone/magpie/internal/settings"
-	"github.com/yetone/magpie/internal/update"
 )
 
-// An update check that failed going direct is tried again as soon as a
-// proxy is set on the Settings page, through it (#294), rather than the
-// error staying up till the next check six hours on. The answer to the
-// save already finds it checking: the page reads /api/update straight
-// after, and an error still up then was drawn with nothing asking again.
-// Marked inside the check's goroutine, it was still up in about a third of
-// runs here.
-func TestSettingsProxyRechecksAFailedUpdate(t *testing.T) {
-	h := t.TempDir()
-	t.Setenv("HOME", h)
-	t.Setenv("USERPROFILE", h)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(h, ".config"))
-	t.Setenv("XDG_CACHE_HOME", filepath.Join(h, ".cache"))
-	for _, k := range []string{"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy", "NO_PROXY", "no_proxy"} {
-		t.Setenv(k, "")
-	}
-	var hits atomic.Int32
-	px := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Host == "feed.magpie.invalid" {
-			hits.Add(1)
+func TestApplicationUpdateRoutesAreNotServed(t *testing.T) {
+	sandboxHome(t)
+	mux := Handler(nil, nil)
+	for _, req := range []struct{ method, path string }{
+		{"GET", "/api/update?fresh=1"},
+		{"GET", "/api/update/notes"},
+		{"POST", "/api/update/check"},
+		{"POST", "/api/update/install"},
+		{"GET", "/api/whatsnew?all=1"},
+	} {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(req.method, req.path, strings.NewReader(`{}`)))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s %s: got %d, want 404", req.method, req.path, rec.Code)
 		}
-		json.NewEncoder(w).Encode(update.Release{Version: "9.9.9"})
-	}))
-	defer px.Close()
-	// direct, the feed is nowhere to be found
+	}
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/restart", nil))
+	var run struct{ Run string }
+	if err := json.Unmarshal(rec.Body.Bytes(), &run); err != nil || rec.Code != http.StatusOK || run.Run != strconv.FormatInt(runStarted, 10) || rec.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("restart state: %d %q %v", rec.Code, rec.Body.String(), err)
+	}
+}
+
+func TestSettingsProxyDoesNotRecheckReleases(t *testing.T) {
+	sandboxHome(t)
 	if err := settings.Save(settings.Settings{Proxy: "direct"}); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("MAGPIE_UPDATE_FEED", "http://feed.magpie.invalid/api/latest")
 	old := updates
-	updates = &updater{}
-	defer func() { updates = old }()
-	updates.check()
-	if j := updates.json(); j.State != "error" {
-		t.Fatalf("direct: %+v", j)
-	}
-
+	updates = &updater{state: "error"}
+	t.Cleanup(func() { updates = old })
 	rec := httptest.NewRecorder()
-	mux := Handler(nil, nil)
-	procs := runtime.GOMAXPROCS(1)
-	mux.ServeHTTP(rec, httptest.NewRequest("POST", "/api/settings", strings.NewReader(`{"proxy":"`+px.URL+`"}`)))
-	j := updates.json()
-	runtime.GOMAXPROCS(procs)
+	Handler(nil, nil).ServeHTTP(rec, httptest.NewRequest("POST", "/api/settings", strings.NewReader(`{"proxy":"http://127.0.0.1:1"}`)))
 	if rec.Code != http.StatusOK {
-		t.Fatalf("%d %s", rec.Code, rec.Body)
+		t.Fatalf("settings save: %d %s", rec.Code, rec.Body)
 	}
-	if j.State == "error" {
-		t.Fatalf("the save answered with the old error up: %+v", j)
-	}
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		j := updates.json()
-		if j.State != "error" && j.State != "checking" {
-			if j.Latest != "9.9.9" || hits.Load() != 1 {
-				t.Fatalf("%+v, %d through the proxy", j, hits.Load())
-			}
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("not checked again through the proxy: %+v, %d through it", j, hits.Load())
-		}
-		time.Sleep(20 * time.Millisecond)
+	if got := updates.json().State; got != "error" {
+		t.Fatalf("settings save changed the inactive updater to %q", got)
 	}
 }

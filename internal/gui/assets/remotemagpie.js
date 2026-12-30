@@ -63,7 +63,7 @@ function takenOut(p, ticks) {
   ticks.append(box);
 }
 
-window.remoteMagpieRows = async function (p, at, live) {
+window.remoteMagpieRows = function (p, at, live) {
   if (!live()) return;
   const d = draft;
   let ticks;
@@ -85,35 +85,5 @@ window.remoteMagpieRows = async function (p, at, live) {
   l.classList.add("upstream-providers");
   c.onchange = () => { d.upstreamProviders = c.checked; d.onUpstreamProviders?.(); };
   at.before(...field(t("Model names"), l));
-  if (!p?.id) return at.remove();
-
-  let look;
-  try { look = await api("provider/pushlook", { id: p.id }); } catch { return at.remove(); }
-  if (!live() || look?.state !== "behind") return at.remove();
-  const box = el("div", "push-update");
-  const was = t("It runs {have} · {latest} is out", { have: look.have, latest: look.latest });
-  const say = el("span", "hint", was);
-  const go = el("button", "text action push-go", t("Push update"));
-  go.onclick = async (e) => {
-    e.preventDefault();
-    go.disabled = true;
-    go.classList.add("busy");
-    go.textContent = t("Pushing…");
-    // a reason from the try before goes while this one is under way
-    say.className = "hint";
-    say.textContent = was;
-    try {
-      const out = await api("provider/pushupdate", { id: p.id });
-      go.remove();
-      say.textContent = out?.state === "updating" ? t("Pushed. It restarts into {v} once nothing is in flight.", { v: out.version }) : t("It runs the latest");
-    } catch (err) {
-      go.disabled = false;
-      go.classList.remove("busy");
-      go.textContent = t("Push update");
-      say.className = "hint err";
-      say.textContent = err.message;
-    }
-  };
-  box.append(say, go);
-  at.replaceWith(...field(t("Update"), box));
+  at.remove();
 };

@@ -66,6 +66,35 @@ async function open(page, url, want, where) {
 const keep = (page, v) => page.evaluate((x) => localStorage.setItem("magpie.lastView", x), v);
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
+  test(`${engine}: startup ignores an old application update link`, async (t) => {
+    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+    t.after(() => browser.close());
+    for (const web of [false, true]) {
+      const page = await browser.newPage({ viewport: { width: 1100, height: 640 } });
+      try {
+        page.setDefaultTimeout(5000);
+        page.setDefaultNavigationTimeout(60000);
+        const errors = [], updates = [];
+        recordNavigationErrors(page, engine, errors);
+        page.on("request", (req) => {
+          const path = new URL(req.url()).pathname;
+          if (/^\/api\/(update|whatsnew)(\/|$)/.test(path)) updates.push(path);
+        });
+        await page.route("**/*", server({ web }));
+        await page.goto(BASE + (web ? "?ask=update" : ""));
+        assert.deepEqual(errors, [], web ? "browser startup" : "desktop startup");
+        await page.waitForSelector("#agents .empty-state");
+        const providers = page.locator('#nav button[data-view="providers"]');
+        await providers.click();
+        await page.waitForFunction(() => !document.querySelector("#view-providers").hidden);
+        assert.deepEqual(errors, []);
+        assert.deepEqual(updates, []);
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
   test(`${engine}: the window opens on the page last left`, async (t) => {
     const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
     t.after(() => browser.close());

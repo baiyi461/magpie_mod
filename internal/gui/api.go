@@ -2375,8 +2375,6 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 	uninstallRoutes(mux, w)
 	archiveRoutes(mux)
 	libraryRoutes(mux, w)
-	updateRoutes(mux, w)
-	whatsNewRoutes(mux)
 	useForRoutes(mux)
 	cliBehindRoutes(mux)
 	configRepairRoutes(mux, !isWeb(w))
@@ -4604,14 +4602,6 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 			} else {
 				w.Quit()
 			}
-		case "askupdate":
-			// the panel's Update on Before updating: the window asks
-			// (updateask.go); a page with no window to open restarts
-			if a, ok := w.(updateAsker); ok {
-				go a.AskUpdate()
-				writeJSON(rw, map[string]bool{"asked": true})
-				return
-			}
 		case "fit":
 			if h, g, ok := parseFit(r.URL.Query()); ok {
 				w.FitPanel(h, g)
@@ -4683,7 +4673,7 @@ func held(h http.Handler) http.Handler {
 			// 5x the CPU.
 			defer tightenGC()()
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.URL.Path != "/api/update/using" && r.URL.Path != "/api/page-away" && r.URL.Path != "/api/egress/check" {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.URL.Path != "/api/page-away" && r.URL.Path != "/api/egress/check" {
 			// anything that may have written drops what was held, once it
 			// has answered with it (a page's word of input writes nothing,
 			// nor does a way-out lookup, which Claude's editor makes as it

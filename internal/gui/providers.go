@@ -4839,38 +4839,6 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 			skills, sets := library.TakenOut(p.ID)
 			writeJSON(rw, map[string]any{"forgot": n, "takenOut": skills, "takenSets": sets})
 			return
-		case "pushlook", "pushupdate":
-			// a Remote magpie's update pushed from here (KaCli on Discord,
-			// provider.PushRemoteUpdate): pushlook is whether it is behind
-			// and can take one, pushupdate the push
-			p, err := provider.Find(in.ID)
-			if err != nil {
-				fail(rw, err)
-				return
-			}
-			if p.Preset != provider.RemoteMagpiePreset {
-				fail(rw, errors.New("only a Remote magpie takes an update pushed from here"))
-				return
-			}
-			if r.PathValue("action") == "pushlook" {
-				ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-				defer cancel()
-				look, err := provider.RemotePushLook(ctx, *p, update.Latest)
-				if err != nil {
-					fail(rw, err)
-					return
-				}
-				writeJSON(rw, look)
-				return
-			}
-			// it goes on if the page goes away: the file is sent once
-			out, err := provider.PushRemoteUpdate(context.WithoutCancel(r.Context()), *p, update.Latest)
-			if err != nil {
-				fail(rw, err)
-				return
-			}
-			writeJSON(rw, out)
-			return
 		case "peekcert":
 			// the certificate the form's HTTPS address shows, taken
 			// unchecked, for its editor to offer it to be trusted

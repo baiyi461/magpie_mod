@@ -4529,6 +4529,11 @@ with a link builder: <https://usemagpie.ai/docs/import>.
 
 ## Install
 
+This fork does not check for or automatically apply updates to Magpie itself.
+Settings → About shows the version and restarts it. To upgrade, install a
+new build manually. The upstream update commands and settings described
+below do not apply; plugin and agent updates are separate.
+
 Download the app for macOS, Windows or Linux from
 [usemagpie.ai](https://usemagpie.ai), or install it from a terminal (on
 Linux, the desktop app, with WebKitGTK 4.1 installed for it on a desktop

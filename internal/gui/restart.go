@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -19,7 +20,7 @@ import (
 // new magpie takes the gateway over while this one finishes its requests
 // (handover.go); elsewhere it opens once this one has exited.
 
-// runStarted is when this run of magpie started: /api/update's run.
+// runStarted distinguishes this process from the one that replaces it.
 var runStarted = time.Now().UnixNano()
 
 // restartArranged is set once a replacement process is arranged, so the
@@ -28,15 +29,11 @@ var runStarted = time.Now().UnixNano()
 var restartArranged atomic.Bool
 
 // restartSelfNow arranges for this magpie to start again once it is gone;
-// the caller then quits (leave). An update staged is installed on the way,
-// as the updater's restart would. magpie web runs again in its own place
+// the caller then quits (leave). magpie web runs again in its own place
 // (Web.Wait). False when it can't: the caller runs on.
 func restartSelfNow(web, window bool, view string) bool {
 	if pending.Load() != nil {
 		return false // a handover under way restarts already
-	}
-	if updates.json().State == "ready" {
-		return restartToUpdate(web, window, view)
 	}
 	unmarkQuietRestart() // one asked for comes to the front
 	if web {
@@ -86,6 +83,10 @@ func restartAppFrom(w Windows, view string) (Windows, bool) {
 }
 
 func restartRoutes(mux *http.ServeMux, w Windows) {
+	mux.HandleFunc("GET /api/restart", func(rw http.ResponseWriter, r *http.Request) {
+		rw.Header().Set("Cache-Control", "no-store")
+		writeJSON(rw, map[string]string{"run": strconv.FormatInt(runStarted, 10)})
+	})
 	mux.HandleFunc("POST /api/restart", func(rw http.ResponseWriter, r *http.Request) {
 		var in struct {
 			View string `json:"view"`
