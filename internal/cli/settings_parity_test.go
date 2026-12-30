@@ -654,8 +654,6 @@ var notYet = map[string]string{
 	"POST /api/keys/{action}":                    P,  // providers.go
 	"POST /api/login/{action}":                   P,  // providers.go
 	"POST /api/open":                             W,  // providers.go
-	"POST /api/page":                             W,  // providers.go
-	"POST /api/partner":                          P,  // providers.go
 	"POST /api/providers/arrange":                W,  // providers.go
 	"POST /api/providers/groups":                 W,  // provgroups.go: the Providers page's own groups, how it shows the list
 	"POST /api/providers/groups/fold":            W,  // provgroups.go: one of them folded or open

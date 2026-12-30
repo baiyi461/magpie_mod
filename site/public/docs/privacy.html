@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy · magpie docs</title>
-<meta name="description" content="What magpie sends on its own and where: the once-a-day user count, the update feed and other public lists, what usemagpie.ai sees, OTLP export, and every switch that turns them off.">
+<meta name="description" content="What magpie sends on its own and where: no automatic usage count or partner promotions, likes and sharing only when you choose, the update feed and other public lists, what usemagpie.ai sees, OTLP export, and every switch that turns things off.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fafafa">
 <script>
@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="/docs.css">
 <meta property="og:site_name" content="magpie">
 <meta property="og:title" content="Privacy">
-<meta property="og:description" content="Everything magpie sends by itself, and how to turn it off.">
+<meta property="og:description" content="What magpie sends by itself, what it sends only when you choose, and how to turn things off.">
 <meta property="og:image" content="https://usemagpie.ai/img/og.png">
 <meta property="og:url" content="https://usemagpie.ai/docs/privacy">
 <meta name="twitter:card" content="summary_large_image">
@@ -46,7 +46,7 @@
   {
    "@type": "TechArticle",
    "headline": "Privacy",
-   "description": "What magpie sends on its own and where: the once-a-day user count, the update feed and other public lists, what usemagpie.ai sees, OTLP export, and every switch that turns them off.",
+   "description": "What magpie sends on its own and where: no automatic usage count or partner promotions, likes and sharing only when you choose, the update feed and other public lists, what usemagpie.ai sees, OTLP export, and every switch that turns things off.",
    "inLanguage": "en",
    "url": "https://usemagpie.ai/docs/privacy",
    "about": {
@@ -132,8 +132,8 @@
   <aside class="toc">
     <p>Privacy</p>
     <a href="#overview">Overview</a>
-    <a href="#count">The daily count</a>
-    <a href="#off">Turning it off</a>
+    <a href="#count">No automatic count</a>
+    <a href="#off">Turning things off</a>
     <a href="#files">Files on your computer</a>
     <a href="#site">What usemagpie.ai sees</a>
     <a href="#lists">Public lists magpie fetches</a>
@@ -142,18 +142,18 @@
     <a href="#alerts">Alerts to your phone and chats</a>
     <a href="#sync">Sync</a>
     <a href="#masking">Masking what goes to providers</a>
-    <a href="#why">Why the count is on</a>
   </aside>
 
   <article>
     <p class="eyebrow" id="overview">Docs · Privacy</p>
     <h1>Privacy</h1>
-    <p class="lede">Your prompts, replies, keys and accounts go only to the providers you use; magpie has no server of its own in that path. This page lists everything magpie sends by itself, beside those requests, and every switch that stops it. It is written from the code, which is linked in each section.</p>
+    <p class="lede">Your prompts, replies, keys and accounts go only to the providers you use; magpie has no server of its own in that path. This page lists what magpie sends beside those requests, what it sends only when you choose an action, and the switches that stop it. It is written from the code, which is linked in each section.</p>
 
     <div class="table-wrap"><table>
       <tr><th>What</th><th>Where to</th><th>Off by default?</th><th>How to stop it</th></tr>
-      <tr><td><a href="#count">The daily count</a></td><td>PostHog (<code>us.i.posthog.com</code>)</td><td>On in releases; never in builds from source</td><td><span class="ui">Settings</span> → <span class="ui">Privacy &amp; Security</span>, <code>DO_NOT_TRACK=1</code></td></tr>
-      <tr><td><a href="#site">Update checks</a>, release notes, the partner list, icons</td><td><code>usemagpie.ai</code></td><td>On</td><td><code>noAutoUpdate</code> for update checks; the rest are needed by the app</td></tr>
+      <tr><td><a href="#count">Automatic usage count and partner promotions</a></td><td>Nothing is sent</td><td>Always off</td><td>Nothing to turn off</td></tr>
+      <tr><td><a href="#count">Likes and sharing</a></td><td><code>usemagpie.ai</code></td><td>Only when you choose</td><td>Don’t like or share; use <span class="ui">Stop sharing</span> on a share</td></tr>
+      <tr><td><a href="#site">Update checks</a>, release notes, icons</td><td><code>usemagpie.ai</code></td><td>On</td><td><code>noAutoUpdate</code> for update checks; the rest are needed by the app</td></tr>
       <tr><td><a href="#lists">Model catalog and exchange rate</a></td><td><code>models.dev</code>, <code>open.er-api.com</code></td><td>On</td><td>Not switchable; nothing of yours is sent</td></tr>
       <tr><td><a href="#translate">Descriptions to translate</a></td><td>The provider of a model of yours</td><td>Off until you say yes</td><td><span class="ui">Settings</span> → <span class="ui">Models</span> → <span class="ui">Advanced</span> → <span class="ui">Translation</span></td></tr>
       <tr><td><a href="#otel">OTLP export</a></td><td>A collector you name</td><td>Off</td><td>Leave it off</td></tr>
@@ -161,98 +161,71 @@
       <tr><td><a href="#sync">Sync</a></td><td>A WebDAV, S3, Azure Blob or GitHub storage of yours</td><td>Off</td><td><span class="ui">Settings</span> → <span class="ui">Sync and backup</span></td></tr>
     </table></div>
 
-    <h2 id="count"><a class="anchor" href="#count">The daily count</a></h2>
-    <p>Once a day (UTC), a running release of magpie (the app, or <code>magpie serve</code>) sends one batch to PostHog, so we know how many people use it and which agents, providers and models to look after first. It is sent at start and then looked at every hour; a day already sent is skipped. Builds from source never send it.</p>
-    <p>The batch has one <code>magpie active</code> event with:</p>
+    <h2 id="count"><a class="anchor" href="#count">No automatic usage count or partner promotions</a></h2>
+    <p>magpie no longer sends usage statistics by itself. The former daily PostHog batch (<code>magpie active</code>, <code>magpie uses</code>,
+<code>magpie partner</code>, <code>magpie page</code>), the automatic plugin, Library MCP server, shared routing group and shared rule/instruction
+reports, and partner counts are gone. The app also no longer fetches a partner list or shows partner promotions, sponsor badges or partner links in
+the add sheet, Providers page or Plugins page. The old <span class="ui">Settings</span> → <span class="ui">Privacy &amp; Security</span> rows for
+the daily count and for sharing what magpie uses are gone; <code>DO_NOT_TRACK</code> and <code>MAGPIE_NO_STATS</code> no longer affect a count,
+because there is none to send.</p>
+    <p>What still goes to <code>usemagpie.ai</code> is sent only when you act, as listed below and under <a href="#site">What usemagpie.ai sees</a>:</p>
     <ul>
-      <li>a random id made up on your computer (32 hex characters, tied to nothing about you or the machine), sent as <code>distinct_id</code>;</li>
-      <li>magpie’s version, <code>kind</code> (<code>app</code> or <code>serve</code>), your system (<code>$os</code>) and architecture;</li>
-      <li>how many agents, providers and models it is used with, and how many routing groups (left out when you turn off sharing what you use).</li>
+      <li id="plugins"><b>Plugin likes:</b> a like on a plugin’s page goes as <code>POST /api/plugins/like</code> with this computer’s random id,
+the plugin and whether it is on, and only for a plugin installed here. The plugins you liked are kept in <code>plugin-likes.json</code>. Discover
+reads the counts from <code>GET /api/plugins/stats</code>, which carries no id. Nothing reports installed plugins or Library market MCP servers
+automatically any more. The code is <a
+href="https://github.com/yetone/magpie/blob/main/internal/stats/plugins.go">internal/stats/plugins.go</a> and <a
+href="https://github.com/yetone/magpie/blob/main/site/pluginstats.js">site/pluginstats.js</a>.</li>
+      <li id="groups"><b>Shared routing groups:</b> a like on a group shared on <code>usemagpie.ai/groups</code> goes as
+<code>POST /api/groups/like</code> with the same random id, the group’s share id and whether it is on. Importing a group no longer reports it
+automatically. The code is <a
+href="https://github.com/yetone/magpie/blob/main/internal/groupshare/groupshare.go">internal/groupshare/groupshare.go</a> and <a
+href="https://github.com/yetone/magpie/blob/main/site/groups.js">site/groups.js</a>.</li>
+      <li id="library"><b>Shared rules and instructions:</b> a like on an item shared on <code>usemagpie.ai/rules</code> or
+<code>usemagpie.ai/instructions</code> goes as <code>POST /api/library/like</code> with the same random id, the item’s share id and whether it is
+on. Importing one no longer reports it automatically. Sharing your own sends its title, description, name and text (a rule’s name, paths and text,
+or a set’s name and text), as described under <a href="#site"><code>/api/library</code></a> below. The code is <a
+href="https://github.com/yetone/magpie/blob/main/internal/libshare/libshare.go">internal/libshare/libshare.go</a> and <a
+href="https://github.com/yetone/magpie/blob/main/site/libshares.js">site/libshares.js</a>.</li>
     </ul>
-    <p>Unless you turn that part off, one <code>magpie uses</code> event follows for each agent, provider and model, by magpie’s own ids only (at most 50 of each):</p>
-    <ul>
-      <li><b>agents</b> connected to magpie: <code>claude</code>, <code>codex</code>. A WSL distro or an omp profile name is cut off (<code>omp</code>). An agent a plugin adds is only <code>plugin</code>.</li>
-      <li><b>providers</b> that are on: a preset’s id (<code>deepseek</code>), a subscription’s (<code>codex</code>, <code>copilot</code>), a known community plugin’s (<code>plugin:kiro</code>). A provider you added yourself is only <code>custom</code>; any other plugin only <code>plugin</code>.</li>
-      <li><b>models</b> the connected agents are set to, as provider id and vendor model id (<code>deepseek/deepseek-v4</code>). A model id is sent as it is only when <a href="https://models.dev">models.dev</a>, or for some subscriptions the vendor’s own list, has that very id. Any other (a local model, a fine-tune, an id you typed or changed) is only <code>&lt;provider&gt;/other</code>; a model on your own provider is <code>custom</code>; a routing group is <code>group</code>.</li>
-    </ul>
-    <p>With them go <code>magpie partner</code> events: for each partner listed first in the add sheet (the end of the Providers page has it too) or in the Plugins page’s Discover, by its id, how many times on a day that has ended it was shown, its row was opened, its key page was opened, and a provider was added from it or its plugin installed (<code>what</code>: <code>shown</code>, <code>opened</code>, <code>keys</code>, <code>added</code>; at most 20 a day each, 5 adds), and where it is listed (<code>slot</code>: <code>providers</code> or <code>plugins</code>). Counts only, never a provider of your own. A <code>magpie page</code> event says how many times on that day the Plugins page was opened (<code>page</code>: <code>plugins</code>; at most 20).</p>
-    <p id="plugins">With that part on, magpie also tells <code>usemagpie.ai</code>, on the same day, which of the plugins Discover lists are installed and on, so Discover can say how many use each one: <code>POST /api/plugins/report</code> with the same random id and the plugins’ npm names, or <code>github:owner/repo</code> for a repository tagged <code>magpie-plugin</code> (at most 50). A plugin from a folder, a private repository or a package Discover doesn’t list is never named. The same report names the MCP servers in your Library that an agent is given and that the Library’s market lists from what ships with magpie, by their market ids only (<code>context7</code>, <code>io.github.owner/name</code>; at most 50), so the market can put the most used first; a server of your own, or one found only by a search, is never named, nor its address, command or keys. A like on a plugin’s page goes as <code>POST /api/plugins/like</code> with the id, the plugin and whether it is on, and only for a plugin installed here; the plugins you liked are kept in <code>plugin-likes.json</code>. The site counts the ids that reported a plugin in the last 7 days, and those among them that first reported it in those days (Discover’s Trending), drops a report after 30 days, and keeps your address only hashed, for an hour, to limit how often it is asked. Discover reads the counts from <code>GET /api/plugins/stats</code>, which carries no id. The code is <a href="https://github.com/yetone/magpie/blob/main/internal/stats/plugins.go">internal/stats/plugins.go</a> and <a href="https://github.com/yetone/magpie/blob/main/site/pluginstats.js">site/pluginstats.js</a>.</p>
-    <p id="groups">With that part on, and if you imported a routing group someone shared on <code>usemagpie.ai/groups</code>, magpie also tells the site, the same day, which of those you still have, so each one can show how many use it: <code>POST /api/groups/report</code> with the same random id and the shared groups’ ids (<code>usemagpie.ai/g/&lt;id&gt;</code>; at most 50). A group of your own, one imported from text, and the group’s name or members here never go. A computer that never imported one sends nothing. A like on a shared group goes as <code>POST /api/groups/like</code> with the id, the group and whether it is on. The site counts the ids that reported a group in the last 7 days and drops a report after 30. The code is <a href="https://github.com/yetone/magpie/blob/main/internal/groupshare/groupshare.go">internal/groupshare/groupshare.go</a> and <a href="https://github.com/yetone/magpie/blob/main/site/groups.js">site/groups.js</a>.</p>
-    <p id="library">The same goes for the rules and sets of instructions someone shared on <code>usemagpie.ai/rules</code> and <code>usemagpie.ai/instructions</code>: if you imported one, magpie tells the site, the same day, which of them you still have, as <code>POST /api/library/report</code> with the same random id and their share ids (<code>usemagpie.ai/r/&lt;id&gt;</code>, <code>usemagpie.ai/i/&lt;id&gt;</code>; at most 100). A rule or set of your own and what it says here never go; a computer that never imported one sends nothing. A like goes as <code>POST /api/library/like</code> with the id, the item and whether it is on. The site counts the ids that reported an item in the last 7 days and drops a report after 30. The code is <a href="https://github.com/yetone/magpie/blob/main/internal/libshare/libshare.go">internal/libshare/libshare.go</a> and <a href="https://github.com/yetone/magpie/blob/main/site/libshares.js">site/libshares.js</a>.</p>
-    <p>Every event carries <code>$process_person_profile: false</code>, so PostHog keeps no person profile for the id. No names, base URLs, accounts, keys, prompts, replies or usage are sent. A whole batch looks like this:</p>
-    <div class="code">
-      <span class="lang">POST https://us.i.posthog.com/batch/</span>
-      <button class="copy" data-copy="ex-payload">Copy</button>
-      <pre id="ex-payload">{
-  &quot;api_key&quot;: &quot;phc_nyDyYyrUTRGvNq5U7FBesCyM2j4GdKeqGp8ko7DBerTC&quot;,
-  &quot;batch&quot;: [
-    {
-      &quot;event&quot;: &quot;magpie active&quot;,
-      &quot;distinct_id&quot;: &quot;3f9c…(32 hex)&quot;,
-      &quot;timestamp&quot;: &quot;2026-10-13T08:00:00Z&quot;,
-      &quot;properties&quot;: {
-        &quot;version&quot;: &quot;0.1.1190&quot;, &quot;kind&quot;: &quot;app&quot;, &quot;$os&quot;: &quot;Mac OS X&quot;, &quot;arch&quot;: &quot;arm64&quot;,
-        &quot;agents&quot;: 2, &quot;providers&quot;: 3, &quot;models&quot;: 2, &quot;groups&quot;: 1,
-        &quot;$process_person_profile&quot;: false, &quot;distinct_id&quot;: &quot;3f9c…&quot;
-      }
-    },
-    { &quot;event&quot;: &quot;magpie uses&quot;, &quot;distinct_id&quot;: &quot;3f9c…&quot;, &quot;timestamp&quot;: &quot;2026-10-13T08:00:00Z&quot;,
-      &quot;properties&quot;: { &quot;kind&quot;: &quot;agent&quot;, &quot;id&quot;: &quot;claude&quot;, &quot;$process_person_profile&quot;: false, &quot;distinct_id&quot;: &quot;3f9c…&quot; } },
-    { &quot;event&quot;: &quot;magpie uses&quot;, &quot;properties&quot;: { &quot;kind&quot;: &quot;provider&quot;, &quot;id&quot;: &quot;custom&quot;, … } },
-    { &quot;event&quot;: &quot;magpie uses&quot;, &quot;properties&quot;: { &quot;kind&quot;: &quot;model&quot;, &quot;id&quot;: &quot;deepseek/deepseek-v4&quot;, … } },
-    { &quot;event&quot;: &quot;magpie partner&quot;, &quot;timestamp&quot;: &quot;2026-10-12T12:00:00Z&quot;,
-      &quot;properties&quot;: { &quot;id&quot;: &quot;&lt;partner id&gt;&quot;, &quot;what&quot;: &quot;shown&quot;, &quot;count&quot;: 3, &quot;day&quot;: &quot;2026-10-12&quot;, &quot;slot&quot;: &quot;providers&quot;, … } },
-    { &quot;event&quot;: &quot;magpie page&quot;, &quot;timestamp&quot;: &quot;2026-10-12T12:00:00Z&quot;,
-      &quot;properties&quot;: { &quot;page&quot;: &quot;plugins&quot;, &quot;count&quot;: 2, &quot;day&quot;: &quot;2026-10-12&quot;, … } }
-  ]
-}</pre>
-    </div>
-    <p>The <code>api_key</code> is the project’s PostHog key; it can only send events, not read them. The code is <a href="https://github.com/yetone/magpie/blob/main/internal/stats/stats.go">internal/stats</a> and <a href="https://github.com/yetone/magpie/blob/main/internal/provider/partner_events.go">partner_events.go</a>.</p>
+    <p>No names, base URLs, accounts, keys, prompts, replies or usage go with a like. The random id is made on your computer in
+<code>~/.config/magpie/install-id</code> the first time you like something; delete it and the next like makes a new one. Likes use that random id,
+and nothing sends it unless you click like. Sharing a routing group, rule or instruction set sends only that item and its share link, and
+each new version after, until you stop sharing; a shared routing group names a provider you added yourself only as <code>custom</code> and carries
+no keys.</p>
 
-    <h2 id="off"><a class="anchor" href="#off">Turning it off</a></h2>
-    <p>Each of these switches stops part or all of it:</p>
+    <h2 id="off"><a class="anchor" href="#off">Turning things off</a></h2>
+    <p>Translation, OTLP export, alerts and sync each have the switch shown in the table above. Automatic update checks can be turned off here:</p>
     <ul>
-      <li><span class="ui">Settings</span> → <span class="ui">Privacy &amp; Security</span> → <span class="ui">Count me as a user</span> off, or <code>"noStats": true</code> in <code>settings.json</code> stops the whole daily count.</li>
-      <li><code>DO_NOT_TRACK=1</code> or <code>MAGPIE_NO_STATS=1</code> in magpie’s environment (any value but empty, <code>0</code> or <code>false</code>) stops the whole daily count, whatever the settings say.</li>
-      <li><span class="ui">Settings</span> → <span class="ui">Privacy &amp; Security</span> → <span class="ui">Share the agents, providers, models and plugins I use</span> off, or <code>"noUsageStats": true</code> leaves out the <code>magpie uses</code> and <code>magpie partner</code> events, the counts in <code>magpie active</code>, the <a href="#plugins">plugin report</a> and the <a href="#groups">shared groups report</a>; the id, version and system are still sent. Partner counts stop being kept too.</li>
-      <li><span class="ui">Settings</span> → <span class="ui">About</span> → <span class="ui">Automatic updates</span> off, or <code>"noAutoUpdate": true</code> stops magpie asking <code>usemagpie.ai</code> for a newer version by itself (it asks every 6 hours otherwise). This is not part of the count.</li>
+      <li><span class="ui">Settings</span> → <span class="ui">About</span> → <span class="ui">Automatic updates</span> off, or <code>"noAutoUpdate":
+true</code> stops magpie asking <code>usemagpie.ai</code> for a newer version by itself (it asks every 6 hours otherwise).</li>
     </ul>
-    <p>A change in Settings takes effect at the next hourly look; no restart is needed. <code>settings.json</code> sits in magpie’s folder (see <a href="#files">below</a>):</p>
-    <div class="code">
-      <span class="lang">settings.json</span>
-      <button class="copy" data-copy="ex-settings">Copy</button>
-      <pre id="ex-settings">{
-  "noStats": true,
-  "noUsageStats": true,
-  "noAutoUpdate": true
-}</pre>
-    </div>
-    <p><code>MAGPIE_STATS_HOST</code> sends the count to another host instead (it is for testing, and also makes a build from source send).</p>
-    <p>The MCP servers magpie starts, or writes into an agent’s config, are asked not to send telemetry of their own: each gets <code>DO_NOT_TRACK=1</code>, and the variable its maker documents where it reads another (chrome-devtools-mcp, codegraph and others). A value you set on a server is kept. Switching off <span class="ui">Library</span> → <span class="ui">MCP</span> → <span class="ui">Advanced</span> → <span class="ui">Turn off server telemetry</span> lets them report as they would.</p>
+    <p>Likes and sharing have no switch: they happen only when you click them.</p>
+    <p>The MCP servers magpie starts, or writes into an agent’s config, are asked not to send telemetry of their own: each gets
+<code>DO_NOT_TRACK=1</code>, and the variable its maker documents where it reads another (chrome-devtools-mcp, codegraph and others). A value you set
+on a server is kept. Switching off <span class="ui">Library</span> → <span class="ui">MCP</span> → <span class="ui">Advanced</span> → <span
+class="ui">Turn off server telemetry</span> lets them report as they would.</p>
 
     <h2 id="files"><a class="anchor" href="#files">Files on your computer</a></h2>
     <div class="table-wrap"><table>
       <tr><th>File</th><th>What it is</th></tr>
-      <tr><td><code>install-id</code></td><td>The random id, made the first time the count is sent</td></tr>
-      <tr><td><code>stats-sent</code></td><td>The last day (UTC) the count went, so a day is sent once</td></tr>
+      <tr><td><code>install-id</code></td><td>The random id likes send, made the first time you like a plugin or shared item</td></tr>
       <tr><td><code>plugin-likes.json</code></td><td>The plugins you liked in Discover</td></tr>
       <tr><td><code>shared-groups.json</code></td><td>The routing groups you shared (each one’s link, and the management token that changes it, also of a share you brought from another computer), the ones you imported from a link and the version imported, and the shared groups you liked</td></tr>
       <tr><td><code>shared-library.json</code></td><td>The rules and sets of instructions you shared (each one’s link, and the token that changes it), the ones you imported from the markets and which shared item each came from, and the shared items you liked</td></tr>
       <tr><td><code>repo-folders.json</code></td><td>Which Git repository each folder your agents worked in belongs to, so its clones and worktrees count as one project. It is not synced and not in a backup</td></tr>
-      <tr><td><code>partner-counts.json</code> (in the cache folder)</td><td>Partner counts not yet sent, at most 14 days</td></tr>
     </table></div>
-    <p><code>install-id</code> and <code>stats-sent</code> are in magpie’s folder: <code>~/.config/magpie</code> on macOS and Linux, <code>%USERPROFILE%\.config\magpie</code> on Windows, <code>$XDG_CONFIG_HOME/magpie</code> when that is set, and the data folder of a portable magpie. <code>partner-counts.json</code> is in <code>~/.cache/magpie</code> (<code>$XDG_CACHE_HOME/magpie</code>, or <code>cache</code> in a portable magpie’s data folder). You can delete any of them: a deleted <code>install-id</code> is replaced by a new random one at the next send, so you are counted as a new user; with the count off, none of them is written again.</p>
+    <p><code>install-id</code> is in magpie’s folder: <code>~/.config/magpie</code> on macOS and Linux, <code>%USERPROFILE%\.config\magpie</code> on Windows, <code>$XDG_CONFIG_HOME/magpie</code> when that is set, and the data folder of a portable magpie. You can delete it whenever you like: a deleted <code>install-id</code> is replaced by a new random one at the next like. Older versions wrote <code>stats-sent</code> there and <code>partner-counts.json</code> in <code>~/.cache/magpie</code> (<code>$XDG_CACHE_HOME/magpie</code>, or <code>cache</code> in a portable magpie’s data folder); neither is written any more, and you can delete them.</p>
     <p>The request archive (the <span class="ui">Request archive</span> switch on the <span class="ui">Usage</span> page, above the list of requests) is <b>off by default</b>. Turned on while sync has no S3 bucket or Azure Blob container, it keeps each gateway call’s headers and bodies, secrets masked as for the S3 archive, in <code>request-archive</code> in magpie’s folder, one file per call, readable by your user only. It grows to 1 GiB (<code>requestArchiveLocalMB</code> in settings.json) and the oldest calls are removed past that. The switch is this computer’s own: sync never turns it on at another computer. With one, the calls go there instead, kept to 1 GiB there too (<code>requestArchiveMB</code>), the oldest removed past it, and nothing is written here. Delete the folder whenever you like.</p>
     <p>The app writes a log of what it did, <code>app.log</code>, in <code>~/Library/Logs/magpie</code> on macOS, <code>%LOCALAPPDATA%\magpie\logs</code> on Windows and <code>~/.local/state/magpie</code> on Linux (see <a href="/docs/start#log">Where is magpie’s log?</a>), readable by your user only. It names what magpie did and the errors it met, never keys, prompts or replies, and stays on your computer unless you send it. It is kept to 5 MiB, with one older file, <code>app.old.log</code>. Delete them whenever you like.</p>
 
     <h2 id="site"><a class="anchor" href="#site">What usemagpie.ai sees</a></h2>
-    <p>magpie asks its own site for a few things, whatever the privacy settings say, as any app asks its update server. None of these requests carries the install id or an account.</p>
+    <p>magpie asks its own site for a few things by itself, as any app asks its update server. None of these requests carries the install id or an account.</p>
     <ul>
       <li><code>/api/latest</code>: the update feed, every 6 hours unless <code>noAutoUpdate</code> is on, with <code>?lang=</code> for the notes in your language, and <code>?channel=stable</code> or <code>?channel=daily</code> when <span class="ui">Settings</span> → <span class="ui">About</span> → <span class="ui">Update channel</span> is Stable or Daily; a fresh install asks <code>?channel=stable</code> once too, to stay on Stable when it is Stable’s version. Neither says who you are. <code>/api/notes</code> gives What’s new after an update.</li>
       <li><code>/files/&lt;version&gt;/&lt;file&gt;</code>: the release files an update and the installer download, served from Cloudflare R2. A file the site doesn’t hold is sent on to github.com. Nothing is counted.</li>
-      <li><code>/api/partners</code>: the partner list of the add sheet and the Plugins page, every 6 hours. One fetch in ten is counted as a <code>magpie partners fetch</code> event, with the country Cloudflare gives, while a partner is listed.</li>
-      <li><code>/go/&lt;partner&gt;/site</code> and <code>/go/&lt;partner&gt;/keys</code>: a partner’s website and key-page links, opened in your browser, are counted (the partner, which link, a region, where it is listed, a country) as <code>magpie partner go</code> before you are sent on. <code>/go/&lt;sponsor&gt;/home</code> and <code>/go/&lt;sponsor&gt;/readme</code>, a sponsor’s links on the home page and in the README, are counted the same way (the sponsor, which of the two, a country) as <code>magpie sponsor go</code>.</li>
-      <li><code>/api/plugins/stats</code>: Discover’s counts of how many use and like each plugin, and the Library market’s of how many use each MCP server, at most once an hour. It carries no id; the <a href="#plugins">plugin report</a> and likes do, and go only with sharing what you use on.</li>
+      <li><code>/go/&lt;sponsor&gt;/home</code> and <code>/go/&lt;sponsor&gt;/readme</code>: a sponsor’s links on the home page and in the README are counted (the sponsor, which of the two, a country) as <code>magpie sponsor go</code> before you are sent on.</li>
+      <li><code>/api/plugins/stats</code>: Discover’s counts of how many use and like each plugin, and the Library market’s of how many use each MCP server, at most once an hour. It carries no id; a like carries the install id and goes only when you click like.</li>
       <li><code>/api/groups</code>: only when you share a routing group (<span class="ui">Routing</span> → a group’s menu → <span class="ui">Share…</span>, or <code>magpie group share</code>), the group goes here with the title, description and name you give it: its models by magpie’s ids, a provider you added yourself only as <code>custom</code>, its routing and rules, and, when it takes models by pattern, the models its patterns match at that moment (up to 200, each by the name the public catalog has for it or the group already gives it; any others only as a number), never a key, account, address or folder. The share sheet’s <span class="ui">Advanced</span> shows it all before it goes. Sharing it again puts a new version at the same link; <span class="ui">Stop sharing</span> takes it down. Anyone with its link, <code>usemagpie.ai/g/…</code>, opens it, and a listed one shows in the gallery. Opening the share sheet of a group you shared asks here for its newest version, by the shared group’s id. The management token stays in <code>shared-groups.json</code> and goes only here, to change the share, unless you copy it to another computer of yours (<span class="ui">Copy management token</span>, or <code>magpie group token</code>): anyone who has it can change or take down the share. The site keeps the group, a hash of that token, and, for an hour, a hash of your address, to hold each address to 20 shares and updates an hour. Opening the gallery or a shared group’s preview fetches them from here. While you have a group imported from a link, or share one of yours, the Routing page asks <code>/api/groups?ids=…</code>, with only the shared groups’ ids, at most once an hour, to say when its author, or another computer of yours, shared a newer version. With <span class="ui">Take newer versions automatically</span> on for a group you share (off until you turn it on), magpie asks the same with no page open, and fetches the new version.</li>
       <li><code>/api/library</code>: only when you share a rule or a set of instructions (<span class="ui">Library</span> → <span class="ui">Rules</span> or <span class="ui">Instructions</span> → <span class="ui">Share…</span>), it goes here as it is written, with the title, description and name you give it: a rule’s name, paths and text, or a set’s name and text. magpie refuses to share one that holds a secret privacy masking would mask. Sharing it again puts a new version at the same link; <span class="ui">Stop sharing</span> takes it down. Anyone with its link, <code>usemagpie.ai/r/…</code> or <code>usemagpie.ai/i/…</code>, opens it, and the Rules and Instructions markets list it. The site keeps the item, a hash of the token that changes it, and, for an hour, a hash of your address, to hold each address to 20 shares and updates an hour. Opening a market or an item fetches them from here.</li>
       <li><code>/api/icon?url=…</code>: icons named by a plugin, an import link or the library are fetched through it, so their hosts see Cloudflare’s address, not yours. The worker passes the picture on and counts and keeps nothing.</li>
@@ -289,8 +262,6 @@
     </ul>
     <p>How to turn it on, what each switch masks, an example and how to check it: <a href="/docs/masking">Privacy masking</a>.</p>
 
-    <h2 id="why"><a class="anchor" href="#why">Why the count is on</a></h2>
-    <p>magpie works with dozens of agents and providers, and is maintained by a small team. The daily count is how we know which of them people actually use, so they are kept working first. It is on in releases because counts from those who turn it on would be too few to tell that. In exchange it is kept small: a random id, built-in ids, numbers; one switch or <code>DO_NOT_TRACK=1</code> turns it off, builds from source never send it, and this page lists everything that goes.</p>
   </article>
 </main>
 

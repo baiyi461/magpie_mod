@@ -93,7 +93,6 @@ var apart = map[string]string{
 	"internal/skydive/live/live.go loopback":                local,
 	"internal/stats/plugins.go PluginCounts":                public,
 	"internal/stats/plugins.go post":                        public,
-	"internal/stats/stats.go Send":                          public,
 	"internal/update/update.go client":                      public,
 	"internal/upstream/upstream.go client":                  public,
 }

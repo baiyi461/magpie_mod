@@ -936,12 +936,6 @@ type Settings struct {
 	// no install is held back for what it would have found. On, as by
 	// default, they are checked again from what is there then.
 	SkillCheckOff bool `json:"skillCheckOff,omitempty"`
-	// NoStats stops the one event a day that counts magpie's users (see
-	// internal/stats).
-	NoStats bool `json:"noStats,omitempty"`
-	// NoUsageStats keeps which agents, providers and models magpie is
-	// used with out of that event, which then counts the user only.
-	NoUsageStats bool `json:"noUsageStats,omitempty"`
 	// AgentTelemetryOff turns off the telemetry of every agent with a
 	// switch for it, an agent found later too, over each agent's own
 	// Telemetry row (agent/telemetry_all.go; OipsAnthony on X). Set only
@@ -3200,18 +3194,6 @@ func RefWhole() *Settings {
 		s = sharedFor(b)
 	}
 	return s
-}
-
-// Counted is what the user lets magpie send of itself once a day
-// (internal/stats): that it is used, and with it what it is used with.
-// Settings that can't be read may hold their No, so they let neither go:
-// Shared's defaults for such a file would say yes to both.
-func Counted() (used, with bool) {
-	s, err := RefChecked()
-	if err != nil {
-		return false, false
-	}
-	return !s.NoStats, !s.NoStats && !s.NoUsageStats
 }
 
 // SharedModelIDs is Shared().ModelIDs, read for each model a list is

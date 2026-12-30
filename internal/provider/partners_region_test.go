@@ -1,9 +1,8 @@
 package provider
 
 import (
-	"context"
 	"os"
-	"sync/atomic"
+	"path/filepath"
 	"testing"
 )
 
@@ -21,18 +20,20 @@ func TestPartnerStartsAtTheUsersRegion(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	was, wasIcon := inMainlandChina, fetchPartnerIcon
-	t.Cleanup(func() { inMainlandChina, fetchPartnerIcon = was, wasIcon; resetPartners() })
-	fetchPartnerIcon = func(context.Context, string) (string, error) { return "", os.ErrNotExist }
-	var body atomic.Value
-	body.Store(string(feed))
-	t.Setenv("MAGPIE_PARTNERS", partnerFeedServer(t, &body).URL)
+	t.Setenv("MAGPIE_PARTNERS", "https://unused.example")
+	was := inMainlandChina
+	t.Cleanup(func() { inMainlandChina = was; resetPartnerCache(t) })
+	if err := os.MkdirAll(filepath.Dir(partnerCacheFile()), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(partnerCacheFile(), feed, 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	at := func(where int) Provider {
 		t.Helper()
 		inMainlandChina = func() int { return where }
-		resetPartners()
-		fetchPartnersNow()
+		resetPartnerCache(t)
 		p, err := FromPreset("kimi")
 		if err != nil {
 			t.Fatal(err)
@@ -64,7 +65,7 @@ func TestPartnerStartsAtTheUsersRegion(t *testing.T) {
 	}
 
 	// a provider added in China stays at China's plan once the user is
-	// abroad and the list is fetched again
+	// abroad and the cached presets are read again
 	added := normalize(at(1))
 	at(-1)
 	if added = normalize(added); added.Chat != cn.chat || added.KeysURL != cn.keys || added.Catalog != cn.catalog {
@@ -80,7 +81,7 @@ func TestPartnerStartsAtTheUsersRegion(t *testing.T) {
 		// Kimi's China and Global accounts don't cross, so its picker
 		// says to pick by the account (Kimi, 10-27: "并在编辑器加一句「按你
 		// 的 Kimi 账号所在区域选择」"); no other partner's regions are both
-		for _, pr := range Partners() {
+		for _, pr := range PartnerPresets() {
 			if pr.SplitAccounts != (pr.ID == "kimi") {
 				t.Errorf("%s (%d): SplitAccounts %v", pr.ID, where, pr.SplitAccounts)
 			}

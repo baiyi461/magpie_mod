@@ -20,9 +20,6 @@ func presetsAnswer() providersJSON {
 		s.Presets = append(s.Presets, presetJSON{
 			PresetDef: provider.PresetDef{ID: fmt.Sprintf("preset-%d", i), Name: fmt.Sprintf("Preset <%d> & co", i), Icon: "icon", Kind: "relay", Chat: "https://api.example.com/v1", Website: "https://example.com"},
 			Added:     i%7 == 0,
-			Notes:     map[string]string{"en": "a tagline", "zh": "一句话"},
-			Langs:     []string{"en", "zh"},
-			New:       i%5 == 0,
 		})
 	}
 	s.Movable = []string{"x"}
@@ -91,9 +88,7 @@ func presetsWriteAllocChild() int {
 		runtime.ReadMemStats(&m1)
 		all += m1.TotalAlloc - m0.TotalAlloc
 	}
-	// each preset's notes are a map, sorted as it is encoded: what is
-	// left is that, not a copy of the list (six times the answer's size
-	// when it was encoded twice)
+	// The preset list no longer needs a second encoded copy.
 	if per := int(all) / runs; per > 2*size {
 		fmt.Fprintf(os.Stderr, "writing a %d-byte answer of presets allocated %d bytes, want under twice its size\n", size, per)
 		return 1

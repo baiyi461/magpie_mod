@@ -1307,8 +1307,6 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 		// and looks up which region the Claude accounts' way out to the
 		// internet is in, through each of their proxies (internal/egress)
 		work.Go("egress.Keep", func() { egress.Keep(ctx, provider.ClaudeProxies) })
-		// and fetches the partner list every hour, asked for or not
-		work.Go("provider.KeepPartnersFresh", func() { provider.KeepPartnersFresh(ctx) })
 		work.Go("provider.KeepPluginsListed", func() { provider.KeepPluginsListed(ctx) }) // models a plugin's vendor drops or adds, while magpie runs
 		work.Go("provider.KeepNewListed", func() { provider.KeepNewListed(ctx) })         // accounts signed in after the gateway started
 		// and renews the plugins' sign-ins as they come due, used or not (#5080)

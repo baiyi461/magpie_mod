@@ -281,7 +281,7 @@ The app (its window, the menu bar or tray icon and the panel, however it was ope
 
 ### What does magpie send about me?
 
-Your prompts, replies, keys and accounts go only to the providers you use; magpie has no server of its own in the path. Once a day a released magpie tells us it is in use, so we know how many people use it and what to look after first: a random id made up on your computer, magpie’s version and your system, and which agents, providers and models it is used with, by magpie’s own ids (`claude`, `deepseek`, `deepseek/deepseek-v4`) with how many of each. A provider you added yourself, and a model on it, is only `custom`. For each partner listed first in the add sheet (the end of the Providers page has it too), how many times a day it was shown, opened and added from goes with them, as counts only. No names, base URLs, accounts, keys, prompts or usage are sent. Settings → Privacy & Security → Share the agents, providers, models and plugins I use leaves out the agents, providers and models, the partner counts and which of Discover’s plugins are installed and which of the Library market’s MCP servers are used, and which routing groups shared on usemagpie.ai were imported, by their share ids (for their counts of who uses and likes each); Count me as a user, `DO_NOT_TRACK=1` or `MAGPIE_NO_STATS=1` turns it all off. Builds from source never send it. A partner's website and key-page links go through `usemagpie.ai/go/…`, which counts the click (the partner, which link, and a country) before sending you on, and usemagpie.ai counts how many times the partner list is fetched. The server sees these whatever the settings say, as any website sees its visits; no id, address or account is kept with them. Icons named by a plugin, an import link or the library are fetched through `usemagpie.ai/api/icon`, so their hosts see Cloudflare's address, not yours; the server only passes the picture on, and counts and keeps nothing. A routing group you share goes to usemagpie.ai, with each version after, until you stop sharing it; a provider you added yourself is named only `custom` in it, and no key goes. The [Privacy page](https://usemagpie.ai/docs/privacy) lists everything magpie sends by itself, with an example of the daily count, the files it keeps and every switch.
+Magpie does not send daily usage reports. Model requests go to the providers you configure. The [Privacy page](https://usemagpie.ai/docs/privacy) describes other network requests, including update checks, icons, and items you choose to share.
 
 ### The agent gets 502 or can’t connect, and nothing shows in magpie’s Routing tab?
 
@@ -12626,92 +12626,38 @@ Source: https://usemagpie.ai/docs/privacy
 
 # Privacy
 
-Your prompts, replies, keys and accounts go only to the providers you use; magpie has no server of its own in that path. This page lists everything magpie sends by itself, beside those requests, and every switch that stops it. It is written from the code, which is linked in each section.
+Your prompts, replies, keys and accounts go only to the providers you use; magpie has no server of its own in that path. This page lists what magpie sends beside those requests, what it sends only when you choose an action, and the switches that stop it. It is written from the code, which is linked in each section.
 
 | What | Where to | Off by default? | How to stop it |
 | --- | --- | --- | --- |
-| The daily count | PostHog (`us.i.posthog.com`) | On in releases; never in builds from source | Settings → Privacy & Security, `DO_NOT_TRACK=1` |
-| Update checks, release notes, the partner list, icons | `usemagpie.ai` | On | `noAutoUpdate` for update checks; the rest are needed by the app |
+| Automatic usage count and partner promotions | Nothing is sent | Always off | Nothing to turn off |
+| Likes and sharing | `usemagpie.ai` | Only when you choose | Don’t like or share; use Stop sharing on a share |
+| Update checks, release notes, icons | `usemagpie.ai` | On | `noAutoUpdate` for update checks; the rest are needed by the app |
 | Model catalog and exchange rate | `models.dev`, `open.er-api.com` | On | Not switchable; nothing of yours is sent |
 | Descriptions to translate | The provider of a model of yours | Off until you say yes | Settings → Models → Advanced → Translation |
 | OTLP export | A collector you name | Off | Leave it off |
 | Alerts to your phone and chats | Bark, Telegram, Discord, Pushover, DingTalk, ServerChan or ntfy, those you set | Off | Remove the service in Settings → Allowances |
 | Sync | A WebDAV, S3, Azure Blob or GitHub storage of yours | Off | Settings → Sync and backup |
 
-## The daily count
+## No automatic usage count or partner promotions
 
-Once a day (UTC), a running release of magpie (the app, or `magpie serve`) sends one batch to PostHog, so we know how many people use it and which agents, providers and models to look after first. It is sent at start and then looked at every hour; a day already sent is skipped. Builds from source never send it.
+magpie no longer sends usage statistics by itself. The former daily PostHog batch (`magpie active`, `magpie uses`, `magpie partner`, `magpie page`), the automatic plugin, Library MCP server, shared routing group and shared rule/instruction reports, and partner counts are gone. The app also no longer fetches a partner list or shows partner promotions, sponsor badges or partner links in the add sheet, Providers page or Plugins page. The old Settings → Privacy & Security rows for the daily count and for sharing what magpie uses are gone; `DO_NOT_TRACK` and `MAGPIE_NO_STATS` no longer affect a count, because there is none to send.
 
-The batch has one `magpie active` event with:
+What still goes to `usemagpie.ai` is sent only when you act, as listed below and under What usemagpie.ai sees:
 
-- a random id made up on your computer (32 hex characters, tied to nothing about you or the machine), sent as `distinct_id`;
-- magpie’s version, `kind` (`app` or `serve`), your system (`$os`) and architecture;
-- how many agents, providers and models it is used with, and how many routing groups (left out when you turn off sharing what you use).
+- **Plugin likes:.** a like on a plugin’s page goes as `POST /api/plugins/like` with this computer’s random id, the plugin and whether it is on, and only for a plugin installed here. The plugins you liked are kept in `plugin-likes.json`. Discover reads the counts from `GET /api/plugins/stats`, which carries no id. Nothing reports installed plugins or Library market MCP servers automatically any more. The code is internal/stats/plugins.go and site/pluginstats.js.
+- **Shared routing groups:.** a like on a group shared on `usemagpie.ai/groups` goes as `POST /api/groups/like` with the same random id, the group’s share id and whether it is on. Importing a group no longer reports it automatically. The code is internal/groupshare/groupshare.go and site/groups.js.
+- **Shared rules and instructions:.** a like on an item shared on `usemagpie.ai/rules` or `usemagpie.ai/instructions` goes as `POST /api/library/like` with the same random id, the item’s share id and whether it is on. Importing one no longer reports it automatically. Sharing your own sends its title, description, name and text (a rule’s name, paths and text, or a set’s name and text), as described under `/api/library` below. The code is internal/libshare/libshare.go and site/libshares.js.
 
-Unless you turn that part off, one `magpie uses` event follows for each agent, provider and model, by magpie’s own ids only (at most 50 of each):
+No names, base URLs, accounts, keys, prompts, replies or usage go with a like. The random id is made on your computer in `~/.config/magpie/install-id` the first time you like something; delete it and the next like makes a new one. Likes use that random id, and nothing sends it unless you click like. Sharing a routing group, rule or instruction set sends only that item and its share link, and each new version after, until you stop sharing; a shared routing group names a provider you added yourself only as `custom` and carries no keys.
 
-- **agents.** connected to magpie: `claude`, `codex`. A WSL distro or an omp profile name is cut off (`omp`). An agent a plugin adds is only `plugin`.
-- **providers.** that are on: a preset’s id (`deepseek`), a subscription’s (`codex`, `copilot`), a known community plugin’s (`plugin:kiro`). A provider you added yourself is only `custom`; any other plugin only `plugin`.
-- **models.** the connected agents are set to, as provider id and vendor model id (`deepseek/deepseek-v4`). A model id is sent as it is only when [models.dev](https://models.dev), or for some subscriptions the vendor’s own list, has that very id. Any other (a local model, a fine-tune, an id you typed or changed) is only `<provider>/other`; a model on your own provider is `custom`; a routing group is `group`.
+## Turning things off
 
-With them go `magpie partner` events: for each partner listed first in the add sheet (the end of the Providers page has it too) or in the Plugins page’s Discover, by its id, how many times on a day that has ended it was shown, its row was opened, its key page was opened, and a provider was added from it or its plugin installed (`what`: `shown`, `opened`, `keys`, `added`; at most 20 a day each, 5 adds), and where it is listed (`slot`: `providers` or `plugins`). Counts only, never a provider of your own. A `magpie page` event says how many times on that day the Plugins page was opened (`page`: `plugins`; at most 20).
+Translation, OTLP export, alerts and sync each have the switch shown in the table above. Automatic update checks can be turned off here:
 
-With that part on, magpie also tells `usemagpie.ai`, on the same day, which of the plugins Discover lists are installed and on, so Discover can say how many use each one: `POST /api/plugins/report` with the same random id and the plugins’ npm names, or `github:owner/repo` for a repository tagged `magpie-plugin` (at most 50). A plugin from a folder, a private repository or a package Discover doesn’t list is never named. The same report names the MCP servers in your Library that an agent is given and that the Library’s market lists from what ships with magpie, by their market ids only (`context7`, `io.github.owner/name`; at most 50), so the market can put the most used first; a server of your own, or one found only by a search, is never named, nor its address, command or keys. A like on a plugin’s page goes as `POST /api/plugins/like` with the id, the plugin and whether it is on, and only for a plugin installed here; the plugins you liked are kept in `plugin-likes.json`. The site counts the ids that reported a plugin in the last 7 days, and those among them that first reported it in those days (Discover’s Trending), drops a report after 30 days, and keeps your address only hashed, for an hour, to limit how often it is asked. Discover reads the counts from `GET /api/plugins/stats`, which carries no id. The code is [internal/stats/plugins.go](https://github.com/yetone/magpie/blob/main/internal/stats/plugins.go) and [site/pluginstats.js](https://github.com/yetone/magpie/blob/main/site/pluginstats.js).
+- Settings → About → Automatic updates off, or `"noAutoUpdate": true` stops magpie asking `usemagpie.ai` for a newer version by itself (it asks every 6 hours otherwise).
 
-With that part on, and if you imported a routing group someone shared on `usemagpie.ai/groups`, magpie also tells the site, the same day, which of those you still have, so each one can show how many use it: `POST /api/groups/report` with the same random id and the shared groups’ ids (`usemagpie.ai/g/<id>`; at most 50). A group of your own, one imported from text, and the group’s name or members here never go. A computer that never imported one sends nothing. A like on a shared group goes as `POST /api/groups/like` with the id, the group and whether it is on. The site counts the ids that reported a group in the last 7 days and drops a report after 30. The code is [internal/groupshare/groupshare.go](https://github.com/yetone/magpie/blob/main/internal/groupshare/groupshare.go) and [site/groups.js](https://github.com/yetone/magpie/blob/main/site/groups.js).
-
-The same goes for the rules and sets of instructions someone shared on `usemagpie.ai/rules` and `usemagpie.ai/instructions`: if you imported one, magpie tells the site, the same day, which of them you still have, as `POST /api/library/report` with the same random id and their share ids (`usemagpie.ai/r/<id>`, `usemagpie.ai/i/<id>`; at most 100). A rule or set of your own and what it says here never go; a computer that never imported one sends nothing. A like goes as `POST /api/library/like` with the id, the item and whether it is on. The site counts the ids that reported an item in the last 7 days and drops a report after 30. The code is [internal/libshare/libshare.go](https://github.com/yetone/magpie/blob/main/internal/libshare/libshare.go) and [site/libshares.js](https://github.com/yetone/magpie/blob/main/site/libshares.js).
-
-Every event carries `$process_person_profile: false`, so PostHog keeps no person profile for the id. No names, base URLs, accounts, keys, prompts, replies or usage are sent. A whole batch looks like this:
-
-```
-{
-  "api_key": "phc_nyDyYyrUTRGvNq5U7FBesCyM2j4GdKeqGp8ko7DBerTC",
-  "batch": [
-    {
-      "event": "magpie active",
-      "distinct_id": "3f9c…(32 hex)",
-      "timestamp": "2026-10-13T08:00:00Z",
-      "properties": {
-        "version": "0.1.1190", "kind": "app", "$os": "Mac OS X", "arch": "arm64",
-        "agents": 2, "providers": 3, "models": 2, "groups": 1,
-        "$process_person_profile": false, "distinct_id": "3f9c…"
-      }
-    },
-    { "event": "magpie uses", "distinct_id": "3f9c…", "timestamp": "2026-10-13T08:00:00Z",
-      "properties": { "kind": "agent", "id": "claude", "$process_person_profile": false, "distinct_id": "3f9c…" } },
-    { "event": "magpie uses", "properties": { "kind": "provider", "id": "custom", … } },
-    { "event": "magpie uses", "properties": { "kind": "model", "id": "deepseek/deepseek-v4", … } },
-    { "event": "magpie partner", "timestamp": "2026-10-12T12:00:00Z",
-      "properties": { "id": "<partner id>", "what": "shown", "count": 3, "day": "2026-10-12", "slot": "providers", … } },
-    { "event": "magpie page", "timestamp": "2026-10-12T12:00:00Z",
-      "properties": { "page": "plugins", "count": 2, "day": "2026-10-12", … } }
-  ]
-}
-```
-
-The `api_key` is the project’s PostHog key; it can only send events, not read them. The code is [internal/stats](https://github.com/yetone/magpie/blob/main/internal/stats/stats.go) and [partner_events.go](https://github.com/yetone/magpie/blob/main/internal/provider/partner_events.go).
-
-## Turning it off
-
-Each of these switches stops part or all of it:
-
-- Settings → Privacy & Security → Count me as a user off, or `"noStats": true` in `settings.json` stops the whole daily count.
-- `DO_NOT_TRACK=1` or `MAGPIE_NO_STATS=1` in magpie’s environment (any value but empty, `0` or `false`) stops the whole daily count, whatever the settings say.
-- Settings → Privacy & Security → Share the agents, providers, models and plugins I use off, or `"noUsageStats": true` leaves out the `magpie uses` and `magpie partner` events, the counts in `magpie active`, the plugin report and the shared groups report; the id, version and system are still sent. Partner counts stop being kept too.
-- Settings → About → Automatic updates off, or `"noAutoUpdate": true` stops magpie asking `usemagpie.ai` for a newer version by itself (it asks every 6 hours otherwise). This is not part of the count.
-
-A change in Settings takes effect at the next hourly look; no restart is needed. `settings.json` sits in magpie’s folder (see below):
-
-```
-{
-  "noStats": true,
-  "noUsageStats": true,
-  "noAutoUpdate": true
-}
-```
-
-`MAGPIE_STATS_HOST` sends the count to another host instead (it is for testing, and also makes a build from source send).
+Likes and sharing have no switch: they happen only when you click them.
 
 The MCP servers magpie starts, or writes into an agent’s config, are asked not to send telemetry of their own: each gets `DO_NOT_TRACK=1`, and the variable its maker documents where it reads another (chrome-devtools-mcp, codegraph and others). A value you set on a server is kept. Switching off Library → MCP → Advanced → Turn off server telemetry lets them report as they would.
 
@@ -12719,15 +12665,13 @@ The MCP servers magpie starts, or writes into an agent’s config, are asked not
 
 | File | What it is |
 | --- | --- |
-| `install-id` | The random id, made the first time the count is sent |
-| `stats-sent` | The last day (UTC) the count went, so a day is sent once |
+| `install-id` | The random id likes send, made the first time you like a plugin or shared item |
 | `plugin-likes.json` | The plugins you liked in Discover |
 | `shared-groups.json` | The routing groups you shared (each one’s link, and the management token that changes it, also of a share you brought from another computer), the ones you imported from a link and the version imported, and the shared groups you liked |
 | `shared-library.json` | The rules and sets of instructions you shared (each one’s link, and the token that changes it), the ones you imported from the markets and which shared item each came from, and the shared items you liked |
 | `repo-folders.json` | Which Git repository each folder your agents worked in belongs to, so its clones and worktrees count as one project. It is not synced and not in a backup |
-| `partner-counts.json` (in the cache folder) | Partner counts not yet sent, at most 14 days |
 
-`install-id` and `stats-sent` are in magpie’s folder: `~/.config/magpie` on macOS and Linux, `%USERPROFILE%\.config\magpie` on Windows, `$XDG_CONFIG_HOME/magpie` when that is set, and the data folder of a portable magpie. `partner-counts.json` is in `~/.cache/magpie` (`$XDG_CACHE_HOME/magpie`, or `cache` in a portable magpie’s data folder). You can delete any of them: a deleted `install-id` is replaced by a new random one at the next send, so you are counted as a new user; with the count off, none of them is written again.
+`install-id` is in magpie’s folder: `~/.config/magpie` on macOS and Linux, `%USERPROFILE%\.config\magpie` on Windows, `$XDG_CONFIG_HOME/magpie` when that is set, and the data folder of a portable magpie. You can delete it whenever you like: a deleted `install-id` is replaced by a new random one at the next like. Older versions wrote `stats-sent` there and `partner-counts.json` in `~/.cache/magpie` (`$XDG_CACHE_HOME/magpie`, or `cache` in a portable magpie’s data folder); neither is written any more, and you can delete them.
 
 The request archive (the Request archive switch on the Usage page, above the list of requests) is **off by default**. Turned on while sync has no S3 bucket or Azure Blob container, it keeps each gateway call’s headers and bodies, secrets masked as for the S3 archive, in `request-archive` in magpie’s folder, one file per call, readable by your user only. It grows to 1 GiB (`requestArchiveLocalMB` in settings.json) and the oldest calls are removed past that. The switch is this computer’s own: sync never turns it on at another computer. With one, the calls go there instead, kept to 1 GiB there too (`requestArchiveMB`), the oldest removed past it, and nothing is written here. Delete the folder whenever you like.
 
@@ -12735,13 +12679,12 @@ The app writes a log of what it did, `app.log`, in `~/Library/Logs/magpie` on ma
 
 ## What usemagpie.ai sees
 
-magpie asks its own site for a few things, whatever the privacy settings say, as any app asks its update server. None of these requests carries the install id or an account.
+magpie asks its own site for a few things by itself, as any app asks its update server. None of these requests carries the install id or an account.
 
 - `/api/latest`: the update feed, every 6 hours unless `noAutoUpdate` is on, with `?lang=` for the notes in your language, and `?channel=stable` or `?channel=daily` when Settings → About → Update channel is Stable or Daily; a fresh install asks `?channel=stable` once too, to stay on Stable when it is Stable’s version. Neither says who you are. `/api/notes` gives What’s new after an update.
 - `/files/<version>/<file>`: the release files an update and the installer download, served from Cloudflare R2. A file the site doesn’t hold is sent on to github.com. Nothing is counted.
-- `/api/partners`: the partner list of the add sheet and the Plugins page, every 6 hours. One fetch in ten is counted as a `magpie partners fetch` event, with the country Cloudflare gives, while a partner is listed.
-- `/go/<partner>/site` and `/go/<partner>/keys`: a partner’s website and key-page links, opened in your browser, are counted (the partner, which link, a region, where it is listed, a country) as `magpie partner go` before you are sent on. `/go/<sponsor>/home` and `/go/<sponsor>/readme`, a sponsor’s links on the home page and in the README, are counted the same way (the sponsor, which of the two, a country) as `magpie sponsor go`.
-- `/api/plugins/stats`: Discover’s counts of how many use and like each plugin, and the Library market’s of how many use each MCP server, at most once an hour. It carries no id; the plugin report and likes do, and go only with sharing what you use on.
+- `/go/<sponsor>/home` and `/go/<sponsor>/readme`: a sponsor’s links on the home page and in the README are counted (the sponsor, which of the two, a country) as `magpie sponsor go` before you are sent on.
+- `/api/plugins/stats`: Discover’s counts of how many use and like each plugin, and the Library market’s of how many use each MCP server, at most once an hour. It carries no id; a like carries the install id and goes only when you click like.
 - `/api/groups`: only when you share a routing group (Routing → a group’s menu → Share…, or `magpie group share`), the group goes here with the title, description and name you give it: its models by magpie’s ids, a provider you added yourself only as `custom`, its routing and rules, and, when it takes models by pattern, the models its patterns match at that moment (up to 200, each by the name the public catalog has for it or the group already gives it; any others only as a number), never a key, account, address or folder. The share sheet’s Advanced shows it all before it goes. Sharing it again puts a new version at the same link; Stop sharing takes it down. Anyone with its link, `usemagpie.ai/g/…`, opens it, and a listed one shows in the gallery. Opening the share sheet of a group you shared asks here for its newest version, by the shared group’s id. The management token stays in `shared-groups.json` and goes only here, to change the share, unless you copy it to another computer of yours (Copy management token, or `magpie group token`): anyone who has it can change or take down the share. The site keeps the group, a hash of that token, and, for an hour, a hash of your address, to hold each address to 20 shares and updates an hour. Opening the gallery or a shared group’s preview fetches them from here. While you have a group imported from a link, or share one of yours, the Routing page asks `/api/groups?ids=…`, with only the shared groups’ ids, at most once an hour, to say when its author, or another computer of yours, shared a newer version. With Take newer versions automatically on for a group you share (off until you turn it on), magpie asks the same with no page open, and fetches the new version.
 - `/api/library`: only when you share a rule or a set of instructions (Library → Rules or Instructions → Share…), it goes here as it is written, with the title, description and name you give it: a rule’s name, paths and text, or a set’s name and text. magpie refuses to share one that holds a secret privacy masking would mask. Sharing it again puts a new version at the same link; Stop sharing takes it down. Anyone with its link, `usemagpie.ai/r/…` or `usemagpie.ai/i/…`, opens it, and the Rules and Instructions markets list it. The site keeps the item, a hash of the token that changes it, and, for an hour, a hash of your address, to hold each address to 20 shares and updates an hour. Opening a market or an item fetches them from here.
 - `/api/icon?url=…`: icons named by a plugin, an import link or the library are fetched through it, so their hosts see Cloudflare’s address, not yours. The worker passes the picture on and counts and keeps nothing.
@@ -12781,7 +12724,3 @@ A page an agent reads with magpie's `web_fetch` tool, or the chat page reads, is
 - The model sees the placeholder, not the value. A value a task needs as it is (a team address, a test key) goes under Never mask.
 
 How to turn it on, what each switch masks, an example and how to check it: [Privacy masking](https://usemagpie.ai/docs/masking).
-
-## Why the count is on
-
-magpie works with dozens of agents and providers, and is maintained by a small team. The daily count is how we know which of them people actually use, so they are kept working first. It is on in releases because counts from those who turn it on would be too few to tell that. In exchange it is kept small: a random id, built-in ids, numbers; one switch or `DO_NOT_TRACK=1` turns it off, builds from source never send it, and this page lists everything that goes.

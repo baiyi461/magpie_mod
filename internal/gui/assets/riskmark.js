@@ -6,7 +6,7 @@
 // (riskRow). No mark is no promise: what a vendor acts on is its call.
 // Imported with advgroups.js (advMod) before the Providers page and its
 // Add sheet draw, with the Plugins page's Discover and its sheets
-// (pluginRisk; pluginpartners.js, pluginlink.js), by Settings
+// (pluginRisk; pluginlink.js), by Settings
 // (renderReplies), and by the sheets that say a note in full
 // (signsheets.js, acctimport.js, agymove.js).
 
