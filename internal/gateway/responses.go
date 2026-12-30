@@ -1403,16 +1403,23 @@ func (p *planMode) see(t string, replied bool) {
 	if p.entry < 0 {
 		return
 	}
-	out, back := lineStart(t, planModeExit), -1
-	for _, s := range planModeBack {
-		back = max(back, lineStart(t, s))
-	}
+	out, back := planModeSwitch(t)
 	switch {
 	case out > back:
 		p.exit = t[out:]
 	case back >= 0:
 		p.exit = ""
 	}
+}
+
+// planModeSwitch finds the exit and re-entry notices in a system text block
+// after the first reply. An absent notice has offset -1.
+func planModeSwitch(t string) (out, back int) {
+	out, back = lineStart(t, planModeExit), -1
+	for _, s := range planModeBack {
+		back = max(back, lineStart(t, s))
+	}
+	return out, back
 }
 
 // left is whether the conversation's latest plan-mode switch left plan

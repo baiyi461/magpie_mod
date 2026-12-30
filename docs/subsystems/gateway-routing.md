@@ -921,10 +921,13 @@ normalization reuses top-level member spans and leaves the original JSON
 values and their ordering alone instead of decoding and encoding the
 whole prompt. `TestOpenCodeCamelCacheKey`.
 
-For Messages translated to Chat or Responses on a custom relay, system
-messages after the first user or assistant stay in that turn as reminders.
-The opening system prompt stays at the front. After body overrides and
-header signing, `claudeRelaySession` copies the final `prompt_cache_key`
+For Messages translated to Chat or Responses on a custom relay, ordinary
+system messages after the first user or assistant stay in that turn as
+reminders. The opening system prompt stays at the front. `claudeInlineContext`
+keeps Claude Code's plan-mode notices as system messages until the builder
+folds them: an exit can replace the opening plan-mode notice and still be
+sent as a reminder in its own turn. After body overrides and header signing,
+`claudeRelaySession` copies the final `prompt_cache_key`
 into `session_id`, unless the outgoing headers or the client already set
 it. Only Chat can fall back to the client's session when the body field
 is absent. A present but empty or invalid key is not a fallback signal.

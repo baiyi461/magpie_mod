@@ -236,60 +236,94 @@ func TestQuotedExitNoticeSwitchesNothing(t *testing.T) {
 	}
 }
 
-// planRecorder is a Chat upstream that records what it was sent.
-type planRecorder struct {
-	sent []string
-}
-
-func (u *planRecorder) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	b, _ := io.ReadAll(r.Body)
-	u.sent = append(u.sent, string(b))
-	w.Header().Set("Content-Type", "application/json")
-	io.WriteString(w, chatOK)
-}
-
-// The reporter's mock path: POST /v1/messages to the gateway, a Chat
-// upstream records what it was sent. The approved session's upstream
-// request carries the exit notice in its system message, no longer the
-// stale plan notice.
+// The reporter's mock path: POST /v1/messages to the gateway and inspect
+// the body sent to a custom relay. Plan notices update the system prompt;
+// ordinary reminders before the first reply must still stay in their turn.
 func TestExitedPlanModeReachesTheChatUpstreamSuperseded(t *testing.T) {
-	fresh(t)
-	up := &planRecorder{}
-	h := httptest.NewServer(up)
-	t.Cleanup(h.Close)
-	p := provider.Provider{ID: "a", Name: "A", Key: "k", Models: []string{"m"}}
-	p.Chat = h.URL + "/v1"
-	if err := provider.Save(p); err != nil {
-		t.Fatal(err)
-	}
-	s := New()
-	body := strings.Replace(planFixture(true), `"model":"fixture/test-model"`, `"model":"a/m"`, 1)
-	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, httptest.NewRequest("POST", "/v1/messages", strings.NewReader(body)))
-	if rec.Code != 200 {
-		t.Fatalf("%d %s", rec.Code, rec.Body.String())
-	}
-	if len(up.sent) < 1 {
-		t.Fatalf("the chat upstream saw no request")
-	}
-	var q struct {
-		Messages []struct {
-			Role    string          `json:"role"`
-			Content json.RawMessage `json:"content"`
-		} `json:"messages"`
-	}
-	if err := json.Unmarshal([]byte(up.sent[0]), &q); err != nil {
-		t.Fatal(err)
-	}
-	if len(q.Messages) == 0 || q.Messages[0].Role != "system" {
-		t.Fatalf("no leading system message reached the upstream: %s", up.sent[0])
-	}
-	sys := planWords(q.Messages[0].Content)
-	if strings.Contains(sys, "Plan mode is active") {
-		t.Fatalf("the upstream's system message still carries the stale plan notice: %q", sys)
-	}
-	if !strings.Contains(sys, "## Exited Plan Mode") || !strings.Contains(sys, "You have exited plan mode") {
-		t.Fatalf("the upstream's system message does not carry the exit notice: %q", sys)
+	checkPlanModeRelay(t, provider.Chat)
+}
+
+func TestExitedPlanModeReachesTheResponsesRelaySuperseded(t *testing.T) {
+	checkPlanModeRelay(t, provider.Responses)
+}
+
+func checkPlanModeRelay(t *testing.T, face provider.Protocol) {
+	t.Helper()
+	const reminder = "Ordinary turn context."
+	for _, tc := range []struct {
+		name string
+		exit bool
+		back bool
+	}{
+		{name: "exit", exit: true},
+		{name: "still planning"},
+		{name: "reentry", exit: true, back: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fresh(t)
+			sent := make(chan []byte, 1)
+			h := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				b, _ := io.ReadAll(r.Body)
+				select {
+				case sent <- b:
+				default:
+				}
+				w.Header().Set("Content-Type", "application/json")
+				if face == provider.Chat {
+					io.WriteString(w, chatOK)
+				} else {
+					io.WriteString(w, `{"id":"r1","object":"response","status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"OK"}]}]}`)
+				}
+			}))
+			t.Cleanup(h.Close)
+			p := provider.Provider{ID: "a", Name: "A", Key: "k", Models: []string{"m"}}
+			if face == provider.Chat {
+				p.Chat = h.URL + "/v1"
+			} else {
+				p.Responses = h.URL + "/v1"
+			}
+			if err := provider.Save(p); err != nil {
+				t.Fatal(err)
+			}
+			var later []string
+			if tc.back {
+				later = append(later, `{"role":"system","content":"## Re-entering Plan Mode"}`)
+			}
+			body := strings.Replace(planFixture(tc.exit, later...), `"model":"fixture/test-model"`, `"model":"a/m"`, 1)
+			body = strings.Replace(body, `{"role":"system"`, `{"role":"system","content":`+strconv.Quote(reminder)+`},{"role":"system"`, 1)
+			rec := httptest.NewRecorder()
+			New().Handler().ServeHTTP(rec, httptest.NewRequest("POST", "/v1/messages", strings.NewReader(body)))
+			if rec.Code != 200 {
+				t.Fatalf("%d %s", rec.Code, rec.Body.String())
+			}
+			var wire []byte
+			select {
+			case wire = <-sent:
+			default:
+				t.Fatal("the relay saw no request")
+			}
+			sys, turns := gjsonGet(wire, "instructions"), gjsonGet(wire, "input")
+			if face == provider.Chat {
+				msgs := gjson.GetBytes(wire, "messages").Array()
+				if len(msgs) == 0 || msgs[0].Get("role").String() != "system" {
+					t.Fatalf("no leading system message reached the upstream: %s", wire)
+				}
+				sys, turns = planWords(json.RawMessage(msgs[0].Get("content").Raw)), gjsonGet(wire, "messages")
+			}
+			if tc.exit && !tc.back {
+				if !strings.Contains(sys, planExitNotice) || strings.Contains(sys, planModeEntry) || strings.Contains(turns, planModeEntry) {
+					t.Errorf("exit notice did not replace the stale plan notice: system=%q, turns=%s", sys, turns)
+				}
+			} else if !strings.Contains(sys, planModeEntry) || strings.Contains(sys, planModeExit) {
+				t.Errorf("expected the system prompt to stay in plan mode: %q", sys)
+			}
+			if !strings.Contains(sys, "You are a local test.") || !strings.Contains(sys, "Sample environment.") {
+				t.Errorf("the system prompt lost its other instructions: %q", sys)
+			}
+			if strings.Contains(sys, reminder) || !strings.Contains(turns, reminder) {
+				t.Errorf("ordinary context did not stay in its turn: system=%q, turns=%s", sys, turns)
+			}
+		})
 	}
 }
 

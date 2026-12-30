@@ -50,17 +50,29 @@ func claudeRelaySession(out, in http.Header, to provider.Protocol, body []byte) 
 	}
 }
 
-// claudeInlineContext keeps the Messages client's context in its own turn once
-// the conversation starts, rather than promoting it ahead of the first user.
+// claudeInlineContext keeps ordinary Messages context in its own turn once
+// the conversation starts. Keep plan-mode notices as system messages until
+// the builder folds instructions so an exit can replace the opening notice.
 func claudeInlineContext(r *Request) *Request {
 	var out *Request
-	started := false
+	started, replied := false, false
 	for i, m := range r.Messages {
-		if m.Role == "user" || m.Role == "assistant" {
-			started = true
-		}
+		started = started || m.Role == "user" || m.Role == "assistant"
+		replied = replied || turnReplies(m)
 		if !started || m.Role != "system" || !slices.ContainsFunc(m.Parts, func(p Part) bool {
 			return p.Kind != Text || p.Text != ""
+		}) {
+			continue
+		}
+		if slices.ContainsFunc(m.Parts, func(p Part) bool {
+			if p.Kind != Text {
+				return false
+			}
+			if !replied {
+				return lineStart(p.Text, planModeEntry) >= 0
+			}
+			exit, back := planModeSwitch(p.Text)
+			return exit >= 0 || back >= 0
 		}) {
 			continue
 		}
