@@ -147,6 +147,30 @@ const words = {
 };
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
+  test(`${engine}: Library switches between Skills and Memory in Chinese`, async (t) => {
+    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 980, height: 860 }, reducedMotion: "reduce" });
+    page.setDefaultTimeout(8000);
+    page.setDefaultNavigationTimeout(60000);
+    await page.route("**/*", server("zh", memories(), [], distill(), semantic()));
+    await page.goto("http://magpie.test/");
+    await page.locator('button[data-view="library"]').click();
+
+    const tabs = page.locator(`${view} .lib-tabs`);
+    const skills = tabs.getByRole("button", { name: /^技能(?: · \d+)?$/ });
+    const skillParts = page.locator(`${view} .lib-skillparts`);
+    await skills.click();
+    await skillParts.waitFor();
+    await tabs.getByRole("button", { name: "记忆", exact: true }).click();
+    const memoryRows = page.locator(`${view} .lib-mems .lib-mem`);
+    await memoryRows.first().waitFor();
+    assert.equal(await skillParts.count(), 0, "Memory must not draw the Skills subnavigation");
+    await skills.click();
+    await skillParts.waitFor();
+    assert.equal(await memoryRows.count(), 0, "Skills must not draw the Memory list");
+  });
+
   test(`${engine}: Memory names the gateway owner when manual runs are unavailable here`, async (t) => {
     const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
     t.after(() => browser.close());

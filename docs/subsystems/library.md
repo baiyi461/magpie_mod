@@ -13,7 +13,10 @@ copies Pi's extensions and packages.
 The fork no longer shows RTK, billion-context or context-mode in the
 Library or its sidebar. They are separate tools: existing installations
 and agent configuration stay as they were. The compatibility helpers
-below are not used by the Library page for those tools.
+below are not used by the Library page for those tools. Memory and Skills
+remain separate tabs: `renderMemory` draws the memory list and its settings;
+`renderSkills` draws the skill router, library, agent skills and Discover.
+`library-memory.test.cjs` switches between the two tabs in Chinese.
 
 ## Responsibilities and sources of truth
 

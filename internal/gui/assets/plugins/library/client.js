@@ -1887,6 +1887,7 @@ magpie.plugin("library", (ctx) => {
     if (fnote) body.append(fnote);
     if (LIB_KINDS[tab] && libMkt[tab].open) renderLibMarket(body, tab);
     else if (tab === "instructions") renderInstructions(body);
+    else if (tab === "memory") renderMemory(body);
     else if (tab === "mcp") renderServers(body);
     else if (tab === "pi") renderPi(body);
     else if (tab === "omp") renderOmp(body);
