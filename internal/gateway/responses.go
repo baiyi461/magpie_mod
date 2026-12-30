@@ -1281,13 +1281,28 @@ func mergeTurns(msgs []Message) []Message {
 // plan mode, the exit notice's words stand in the system prompt where the
 // entry notice's were (planMode, #10332).
 func responseInstructions(r *Request) *Request {
+	return foldResponseInstructions(r, false)
+}
+
+func foldResponseInstructions(r *Request, geminiBudget bool) *Request {
 	if !slices.ContainsFunc(r.Messages, func(m Message) bool { return m.Role == "system" || m.Role == "developer" }) {
 		return r
 	}
 	plan := planMode{entry: -1}
-	replied := false
-	for _, m := range r.Messages {
+	started, replied := false, false
+	var budgets map[int][2]string // policy, counter; only Messages to Gemini
+	for i, m := range r.Messages {
 		replied = replied || turnReplies(m)
+		started = started || m.Role == "user" || m.Role == "assistant"
+		if geminiBudget && started && m.Role == "system" {
+			if policy, counter := geminiTokenBudget(text(m.Parts)); counter != "" {
+				if budgets == nil {
+					budgets = make(map[int][2]string)
+				}
+				budgets[i] = [2]string{policy, counter}
+				continue
+			}
+		}
 		if m.Role == "system" || m.Role == "developer" {
 			for _, p := range m.Parts {
 				if p.Kind == Text && p.Text != "" {
@@ -1301,12 +1316,22 @@ func responseInstructions(r *Request) *Request {
 	replied = false
 	block := 0 // the system text blocks before the first reply told so far
 	var system growing
-	for _, m := range r.Messages {
+	remind := func(t string) {
+		out.Messages = append(out.Messages, Message{Role: "user", Parts: []Part{{Kind: Text, Text: "<system-reminder>\n" + t + "\n</system-reminder>"}}})
+	}
+	for i, m := range r.Messages {
 		replied = replied || turnReplies(m)
+		if budget, ok := budgets[i]; ok {
+			if budget[0] != "" {
+				out.System = system.add(out.System, "\n\n", budget[0])
+			}
+			remind(budget[1])
+			continue
+		}
 		if m.Role == "system" || m.Role == "developer" {
 			if t := text(m.Parts); t != "" {
 				if replied {
-					out.Messages = append(out.Messages, Message{Role: "user", Parts: []Part{{Kind: Text, Text: "<system-reminder>\n" + t + "\n</system-reminder>"}}})
+					remind(t)
 				} else {
 					if plan.left() {
 						t = plan.text(m.Parts, &block)

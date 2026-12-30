@@ -10141,6 +10141,9 @@ func (s *Server) forwardOnce(ctx context.Context, p provider.Provider, to provid
 		}
 		return nil, err
 	}
+	if ctx.Value(claudeRelayTurn{}) != nil && claudeOpenAIRelay(p, to) {
+		claudeRelaySession(req.Header, in, to, body)
+	}
 	// a request to Zen's free tier is signed as OpenCode signs it: with
 	// the OpenCode account signed in to in magpie, else the user's key,
 	// and what OpenCode's Console gives either (x-opencode-org-id)
@@ -12984,6 +12987,13 @@ func (s *Server) forwardTranslated(ctx context.Context, p provider.Provider, to 
 			r := *req
 			r.System, sent = withoutBillingHeader(r.System), &r
 		}
+		if ctx.Value(claudeRelayTurn{}) != nil {
+			if claudeOpenAIRelay(p, to) {
+				sent = claudeInlineContext(sent)
+			} else if to == provider.Gemini {
+				sent = foldResponseInstructions(sent, true)
+			}
+		}
 		body, err := buildFor(p, to, sent, model)
 		if err != nil {
 			return nil, to, err
@@ -14325,6 +14335,12 @@ func (s *Server) translate(w http.ResponseWriter, r *http.Request, p provider.Pr
 		// Claude Code's auto mode classifier, on a model that reasons
 		// whatever it is told (#250)
 		fitAutoModeClassifier(p, model, request)
+		r = r.WithContext(context.WithValue(r.Context(), claudeRelayTurn{}, true))
+		if claudeOpenAIRelay(p, to) {
+			if key := topGet(body, cacheKeyField); key.Type == gjson.String {
+				request.CacheKey = key.String()
+			}
+		}
 	}
 	var zen *zenReply
 	if p.OpenCodeShaped(model) {
