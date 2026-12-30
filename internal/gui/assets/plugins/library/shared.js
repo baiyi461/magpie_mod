@@ -52,6 +52,8 @@ function libHidden(a) {
 }
 
 // A saved tab or a link from before the three integrations were removed.
+const removedLibraryTab = (id) => id === "rtk" || id === "bili" || id === "ctxmode";
+
 // libTabs: the Library's tabs, [id, name]: the few that need no agent on
 // this computer, or every one; n is what follows a name that is counted,
 // more what only some have. Here, as the window's sidebar lists them
@@ -71,9 +73,6 @@ function libTabs(few, n = () => "", more = []) {
     ["commands", t("Slash commands") + n("commands")],
     ["rules", t("Rules") + n("rules")],
     ["plugins", t("Claude plugins") + n("plugins")],
-    ["rtk", "RTK"],
-    ["bili", "billion-context"],
-    ["ctxmode", "context-mode"],
     ...more,
   ];
 }

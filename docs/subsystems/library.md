@@ -1,4 +1,4 @@
-# Library: instructions, MCP servers, skills, hooks, subagents, slash commands, rules, RTK, billion-context and context-mode
+# Library: instructions, MCP servers, skills, hooks, subagents, slash commands, and rules
 
 The library keeps what every agent should know in one place: the
 instructions each agent reads before a conversation, the MCP servers it can
@@ -7,13 +7,13 @@ the subagents it can hand a task to, the slash commands typed into it,
 and the rules it reads from its folder of rules.
 magpie writes these into each agent's own
 files in that agent's format, and takes back only what it wrote. Everything
-else in those files stays as it was. Package `internal/library` also gives
-agents RTK, a CLI that cuts shell output down before the model reads it,
-billion-context's plugin, which folds a long session's older turns into
-summaries the model can open again, and context-mode, which runs an agent's
-commands and file reads in a sandbox and gives the model only what it asks
-for, and lists, switches and copies each
-Pi's extensions and packages.
+else in those files stays as it was. The library also lists, switches and
+copies Pi's extensions and packages.
+
+The fork no longer shows RTK, billion-context or context-mode in the
+Library or its sidebar. They are separate tools: existing installations
+and agent configuration stay as they were. The compatibility helpers
+below are not used by the Library page for those tools.
 
 ## Responsibilities and sources of truth
 
