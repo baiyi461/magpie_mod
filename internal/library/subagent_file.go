@@ -281,9 +281,11 @@ var subagentFilesTried struct {
 // keepSubagentFiles writes the agents again when a subagent's file says
 // other than magpie last wrote or took in: edited by an agent, or pulled
 // by git, while magpie runs.
-func keepSubagentFiles() {
+func keepSubagentFiles() { keepSubagentFilesIn(nil) }
+
+func keepSubagentFilesIn(tick *linkedTick) {
 	mu.Lock()
-	l, err := load()
+	l, err := tick.load()
 	edited := map[string]string{}
 	if err == nil {
 		for _, s := range l.Subagents {

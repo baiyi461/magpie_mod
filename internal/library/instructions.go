@@ -1,6 +1,7 @@
 package library
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -1489,13 +1490,62 @@ var linkSeen struct {
 	files map[string]fileSeen
 }
 
+// linkedTick is what one pass of KeepLinked loaded from library.json, for
+// its recurring checks to reuse. It is used again only while library.json
+// still holds the same bytes and magpie hasn't written it since: a write
+// in between, or a file read that failed, makes the next check load it.
+// The library it returns is shared by the checks in that pass and must be
+// read only.
+type linkedTick struct {
+	file   string
+	raw    []byte
+	writes uint64
+	lib    *Library
+	parse  func([]byte, string) (*Library, error) // optional per-pass test hook
+}
+
+// load reads the library for one check of a KeepLinked pass, or load for
+// a call outside one. The library it returns is read only.
+func (t *linkedTick) load() (*Library, error) {
+	if t == nil {
+		return load()
+	}
+	file := path()
+	b, writes, err := readLibraryBytes(file)
+	if err != nil {
+		t.file, t.raw, t.writes, t.lib = "", nil, 0, nil
+		return nil, err
+	}
+	if t.lib != nil && t.file == file && t.writes == writes && bytes.Equal(t.raw, b) {
+		noteRouterName(t.lib)
+		return t.lib, nil
+	}
+	parse := t.parse
+	if parse == nil {
+		parse = parseSaved
+	}
+	l, err := parse(b, file)
+	if err != nil {
+		t.file, t.raw, t.writes, t.lib = "", nil, 0, nil
+		return nil, err
+	}
+	l = repairs(l)
+	noteRouterName(l)
+	// l.raw is parseSaved's own copy of b, not the shared bytes filememo
+	// keeps, so the snapshot does not hold filememo's slice.
+	t.file, t.raw, t.writes, t.lib = file, l.raw, writes, l
+	return l, nil
+}
+
 // SyncLinked writes the instructions into the agents again when a set on
 // is kept in a file of the user's that changed since it was last looked
 // at — edited by hand, or by another tool that keeps it — and not
 // otherwise: nil, nil. The first look at a file only notes it.
-func SyncLinked() (*Result, error) {
+func SyncLinked() (*Result, error) { return syncLinked(nil) }
+
+func syncLinked(tick *linkedTick) (*Result, error) {
 	mu.Lock()
-	l, err := load()
+	l, err := tick.load()
 	now := map[string]fileSeen{}
 	if err == nil {
 		for _, s := range l.onSets() {
@@ -1528,8 +1578,9 @@ func SyncLinked() (*Result, error) {
 	return changeInstructions(func(*Library) error { return nil })
 }
 
-// KeepLinked runs SyncLinked, Woken and a due PublishMemory every
-// interval, until ctx ends:
+// KeepLinked runs SyncLinked, Woken, keepSubagentFiles, keepProjectTrees
+// and a due PublishMemory every interval, sharing one linkedTick parse of
+// library.json per pass, until ctx ends:
 // the app's backend, which ends once it has handed the gateway to the
 // new version (gui/handover.go). Before, it ran for as long as the
 // process did, and the copy an update left finishing its requests went
@@ -1538,7 +1589,8 @@ func KeepLinked(ctx context.Context, interval time.Duration) {
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	for ctx.Err() == nil {
-		if res, err := SyncLinked(); err != nil {
+		tick := &linkedTick{}
+		if res, err := syncLinked(tick); err != nil {
 			log.Println("library: linked instructions:", err)
 		} else if res != nil {
 			for _, p := range res.Problems {
@@ -1546,13 +1598,13 @@ func KeepLinked(ctx context.Context, interval time.Duration) {
 			}
 		}
 		// what was ticked for a stopped WSL distro's agents, once it runs
-		keepWoken()
+		keepWokenIn(tick)
 		// Claude Desktop's remote servers, once it is on magpie's gateway
 		keepDesktopManaged()
 		// an edit made in a subagent's own file (subagent_file.go)
-		keepSubagentFiles()
+		keepSubagentFilesIn(tick)
 		// a git worktree made or removed beside a project follows it
-		keepProjectTrees()
+		keepProjectTreesIn(tick)
 		// Claude Code's auto-compaction beside a bili plugin magpie
 		// installed before it kept it on
 		keepBiliCompact()

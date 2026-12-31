@@ -366,16 +366,28 @@ func (l *Library) file() string {
 }
 
 func readSaved() (*Library, error) {
-	l := &Library{from: path()}
-	savedMu.RLock()
-	b, err := edit.Read(l.from)
-	savedMu.RUnlock()
+	file := path()
+	b, _, err := readLibraryBytes(file)
 	if err != nil {
 		return nil, err
 	}
+	return parseSaved(b, file)
+}
+
+func readLibraryBytes(file string) ([]byte, uint64, error) {
+	savedMu.RLock()
+	b, err := edit.ReadShared(file)
+	writes := libraryWrites
+	savedMu.RUnlock()
+	return b, writes, err
+}
+
+// parseSaved is library.json's bytes, before magpie's own repairs (loaded).
+func parseSaved(b []byte, file string) (*Library, error) {
+	l := &Library{from: file}
 	if len(b) > 0 {
 		if err := json.Unmarshal(b, l); err != nil {
-			return nil, fmt.Errorf("%s: %w", l.from, err)
+			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 		l.raw = bytes.Clone(b)
 	}
@@ -407,6 +419,13 @@ func load() (*Library, error) {
 	if err != nil {
 		return nil, err
 	}
+	l = repairs(l)
+	noteRouterName(l) // the router's skill's name, for the Sessions page (skill_router.go)
+	return l, nil
+}
+
+// repairs is a saved library with magpie's own repairs and defaults applied.
+func repairs(l *Library) *Library {
 	if l.Applied == nil {
 		l.Applied = map[string]*Applied{}
 	}
@@ -423,9 +442,12 @@ func load() (*Library, error) {
 	for _, p := range l.Projects {
 		l.pruneSkillsOff(p) // a project's off of a skill no longer on for that agent (project_scope.go, #8592)
 	}
-	noteRouterName(l) // the router's skill's name, for the Sessions page (skill_router.go)
-	return l, nil
+	return l
 }
+
+// libraryWrites counts writes magpie made to library.json, so a reader
+// that keeps what it loaded for a moment looks again after one.
+var libraryWrites uint64 // guarded by savedMu
 
 func (l *Library) save() error {
 	sort.Slice(l.MCP, func(i, j int) bool { return l.MCP[i].Name < l.MCP[j].Name })
@@ -500,6 +522,7 @@ func (l *Library) save() error {
 	if err := writeLibrary(to, out); err != nil {
 		return err
 	}
+	libraryWrites++
 	l.raw = out
 	noteRouterName(l)
 	return nil

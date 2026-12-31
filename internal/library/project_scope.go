@@ -629,9 +629,11 @@ func (l *Library) treesChanged() bool {
 // keepProjectTrees syncs the library again when a project's repository
 // has a new worktree, or lost one, or the project's folder became a
 // repository.
-func keepProjectTrees() {
+func keepProjectTrees() { keepProjectTreesIn(nil) }
+
+func keepProjectTreesIn(tick *linkedTick) {
 	mu.Lock()
-	l, err := load()
+	l, err := tick.load()
 	mu.Unlock()
 	if err != nil || !l.treesChanged() {
 		return

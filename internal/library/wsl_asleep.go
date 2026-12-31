@@ -211,9 +211,11 @@ func noteUp(distro string, up bool) {
 // stopped, kept in library.json, reaches them once the user starts it.
 // Asking whether a distro runs (wsl.exe -l --running) doesn't start it.
 // nil, nil when no such distro started.
-func Woken() (*Result, error) {
+func Woken() (*Result, error) { return woken(nil) }
+
+func woken(tick *linkedTick) (*Result, error) {
 	mu.Lock()
-	l, err := load()
+	l, err := tick.load()
 	mu.Unlock()
 	if err != nil {
 		return nil, err
@@ -236,8 +238,10 @@ func Woken() (*Result, error) {
 }
 
 // keepWoken is Woken for KeepLinked's loop, which logs what it couldn't do.
-func keepWoken() {
-	res, err := Woken()
+func keepWoken() { keepWokenIn(nil) }
+
+func keepWokenIn(tick *linkedTick) {
+	res, err := woken(tick)
 	if err != nil {
 		log.Println("library: a WSL distro that started:", err)
 		return

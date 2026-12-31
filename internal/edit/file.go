@@ -42,6 +42,15 @@ func Read(path string) ([]byte, error) {
 	return readThrough(path, filememo.ReadNow[[]byte])
 }
 
+// ReadShared is Read for a caller that only reads the bytes: what was
+// read is shared with the next look, not copied, so it must not be changed.
+func ReadShared(path string) ([]byte, error) {
+	if d := draftOf(path); d != nil {
+		return d.read(), nil
+	}
+	return readShared(path, filememo.ReadNow[[]byte])
+}
+
 // readHeld is Read for a look that writes nothing (GetJSON, GetTOMLTop):
 // while a request holds what was read, a file found unchanged within the
 // second is not looked at again (#1665: one catalog sync looked at an
