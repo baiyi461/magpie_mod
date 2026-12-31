@@ -124,17 +124,6 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           await close();
         }
 
-        // magpie's own release notes, one release and several merged
-        for (const n of [2, 1]) {
-          await page.evaluate(async (n) => {
-            await import("./whatsnew.js");
-            window.wnShow(["0.1.2", "0.1.1"].slice(0, n).map((version) => ({ version, notes: "## Bug Fixes\n\n- The deck no longer drops a card (chen on Discord)" })), true, {});
-          }, n);
-          await clear(page.locator("#modal .wn-notes"), "(chen on Discord)", `release notes of ${n}`);
-          await page.keyboard.press("Escape");
-          await page.locator("#modal").waitFor({ state: "hidden" });
-        }
-
         assert.deepEqual(errors, []);
         await context.close();
       }

@@ -23,6 +23,21 @@ import (
 // runStarted distinguishes this process from the one that replaces it.
 var runStarted = time.Now().UnixNano()
 
+// bundleOf, executable and relaunchBinary are update's; tests stand in for
+// them.
+var (
+	bundleOf       = update.Bundle
+	executable     = update.Executable
+	relaunchBinary = update.RelaunchBinary
+)
+
+// mainShown says whether the app's window is up, for a restart asked for
+// from the panel to bring it back.
+func mainShown(w Windows) bool {
+	s, ok := w.(interface{ MainShown() bool })
+	return ok && s.MainShown()
+}
+
 // restartArranged is set once a replacement process is arranged, so the
 // quit into it leaves the connected agents on magpie (#7069): Put agents
 // back when quitting is for a quit that leaves no gateway.
@@ -49,7 +64,7 @@ func restartSelfNow(web, window bool, view string) bool {
 			return false
 		}
 	}
-	// the Mac's always opens its window, as the updater's asked restart does
+	// A manual restart on the Mac always opens the main window.
 	if bundle != "" {
 		window = true
 	}

@@ -10,7 +10,6 @@ package update
 // don't download it again; a check asked for tries it once more.
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -219,50 +218,6 @@ func reportStarted() {
 		log.Printf("update: couldn't tell the magpie that started this one it is up: %v", err)
 	}
 }
-
-// Blocked is a version this computer refused to start, and why.
-type Blocked struct {
-	Version string    `json:"version"`
-	Error   string    `json:"error"`
-	Policy  bool      `json:"policy,omitempty"` // application control (Smart App Control)
-	At      time.Time `json:"at"`
-}
-
-// blockedFile is this computer's own note, never synced.
-func blockedFile() string { return filepath.Join(appdir.Config(), "update-blocked.json") }
-
-// NoteBlocked notes that version couldn't start here.
-func NoteBlocked(version string, err error) Blocked {
-	b := Blocked{Version: version, Error: err.Error(), At: time.Now()}
-	var be *BlockedError
-	if errors.As(err, &be) {
-		b.Error, b.Policy = be.Err.Error(), be.Policy()
-	}
-	if data, merr := json.Marshal(b); merr == nil {
-		os.MkdirAll(filepath.Dir(blockedFile()), 0o755)
-		os.WriteFile(blockedFile(), data, 0o644)
-	}
-	return b
-}
-
-// ReadBlocked is the version noted as refused here, while it is newer
-// than current; once current has caught up (put in by hand), the note
-// goes.
-func ReadBlocked(current string) *Blocked {
-	data, err := os.ReadFile(blockedFile())
-	if err != nil {
-		return nil
-	}
-	var b Blocked
-	if json.Unmarshal(data, &b) != nil || b.Version == "" || !Newer(b.Version, current) {
-		os.Remove(blockedFile())
-		return nil
-	}
-	return &b
-}
-
-// ClearBlocked forgets the note: the version started after all.
-func ClearBlocked() { os.Remove(blockedFile()) }
 
 // Respawn starts this program again with the arguments it was started
 // with and extra (NAME=value) added to its environment, detached. The new

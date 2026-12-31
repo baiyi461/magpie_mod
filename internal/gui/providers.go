@@ -645,9 +645,6 @@ type providerJSON struct {
 	// ReportAgents: a Remote magpie told this computer's agents, for its
 	// Agents page (agent.ReportsAgents)
 	ReportAgents bool `json:"reportAgents,omitempty"`
-	// RemoteUpdate: a Remote magpie's word on its last ask to follow
-	// this magpie's version (remoteUpdateNote)
-	RemoteUpdate *remoteUpdateJSON `json:"remoteUpdate,omitempty"`
 	// CapStop and CapCareful: how its accounts end at their caps
 	// (plugins#349), set on their own with capstop and capcareful
 	CapStop    bool `json:"capStop,omitempty"`
@@ -2500,7 +2497,6 @@ func providersStateIn(rows *modelRows) providersJSON {
 				reports = agent.ReportsAgents()
 			}
 			info.ReportAgents = reports[p.ID]
-			info.RemoteUpdate = remoteUpdateNote(p.ID, time.Now())
 		}
 		s.Providers = append(s.Providers, info)
 		media = append(media, gatewayMedia(p, info)...)

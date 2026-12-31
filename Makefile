@@ -17,15 +17,6 @@ VERSION ?= $(or $(shell git describe --tags --always --dirty 2>/dev/null | tr -c
 HEAPDEPTH = -X runtime.godebugDefault=profstackdepth=20
 LDFLAGS  = -s -w $(HEAPDEPTH) -X main.version=$(VERSION)
 TAGS     = production
-# Tags every build of the binary takes. grpcnotrace: sigstore's Rekor v2
-# client links gRPC, whose request tracing (golang.org/x/net/trace) renders
-# its /debug pages with html/template. A reachable template Execute calls
-# reflect's MethodByName with a name the linker can't know, so it keeps
-# every exported method of every type it can reach. Without it (and with
-# protobuf v1.36.12) the CLI is about 7.7MB smaller; the GUI's Wails
-# bindings still reach such a call. magpie never runs gRPC, and nothing
-# serves the /debug pages the tracing registers (lean_test.go).
-LEAN     = grpcnotrace
 # Android only: Skydive's WebRTC (pion) reads the network interfaces through
 # wlynxg/anet there, which names net.zoneCache by go:linkname. Go's linker
 # has refused that name since 1.23 unless told not to check, as anet's README
@@ -97,16 +88,16 @@ OVERLAY = P=$$(sh build/darwin/overlay-go.sh .overlay) || exit 1; export PATH="$
 LEANDEPS = M=$$(sh build/leandeps.sh .leandeps) || exit 1;
 
 build:
-	$(OVERLAY) go build $$F -tags "$(TAGS) $(LEAN)" -trimpath -ldflags="$(LDFLAGS)" -o magpie .
+	$(OVERLAY) go build $$F -tags "$(TAGS)" -trimpath -ldflags="$(LDFLAGS)" -o magpie .
 
 cli:
-	$(OVERLAY) CGO_ENABLED=0 go build $$F -tags "nogui $(LEAN)" -trimpath -ldflags="$(LDFLAGS)" -o magpie .
+	$(OVERLAY) CGO_ENABLED=0 go build $$F -tags "nogui" -trimpath -ldflags="$(LDFLAGS)" -o magpie .
 
 build-release: assets-pack
-	$(OVERLAY) $(LEANDEPS) $(HELPER) && go build $$M $$F -tags "$(TAGS) packedassets packedhelper $(LEAN)" -trimpath -ldflags="$(LDFLAGS)" -o magpie .
+	$(OVERLAY) $(LEANDEPS) $(HELPER) && go build $$M $$F -tags "$(TAGS) packedassets packedhelper" -trimpath -ldflags="$(LDFLAGS)" -o magpie .
 
 install:
-	go install -tags "$(TAGS) $(LEAN)" -trimpath -ldflags="$(LDFLAGS)" .
+	go install -tags "$(TAGS)" -trimpath -ldflags="$(LDFLAGS)" .
 
 # Keep the full Go gate; changing the GUI default does not narrow it.
 TEST_TIMEOUT ?= 45m
@@ -205,7 +196,7 @@ release-cli: assets-pack conpty-pair
 		echo "  $$os/$$arch (cli)"; \
 		ld=""; [ $$os = android ] && ld="$(ANDROIDLD)"; \
 		ht=""; if [ $$os = darwin ] || [ $$os = linux ]; then GOOS=$$os GOARCH=$$arch $(HELPER) || exit 1; ht=packedhelper; fi; \
-		CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build $$F -tags "nogui packedassets conptypair $$ht $(LEAN)" -trimpath -ldflags="$(LDFLAGS) $$ld" -o dist/magpie-cli-$$os-$$arch$$ext . || exit 1; \
+		CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build $$F -tags "nogui packedassets conptypair $$ht" -trimpath -ldflags="$(LDFLAGS) $$ld" -o dist/magpie-cli-$$os-$$arch$$ext . || exit 1; \
 	done
 
 # The desktop app for Windows: the system WebView2 needs no cgo, so both
@@ -225,7 +216,7 @@ release-windows: assets-pack conpty-pair
 	@$(LEANDEPS) for arch in amd64 arm64; do \
 		echo "  windows/$$arch (app)"; \
 		CGO_ENABLED=0 GOOS=windows GOARCH=$$arch go build -trimpath -buildvcs=false -ldflags="-s -w" -o internal/update/launcher-$$arch.com ./internal/update/launcher || exit 1; \
-		CGO_ENABLED=0 GOOS=windows GOARCH=$$arch go build $$M -tags production,comlauncher,packedassets,conptypair,$(LEAN) -trimpath -ldflags="$(LDFLAGS) -H windowsgui" -o dist/magpie-windows-$$arch.exe . || exit 1; \
+		CGO_ENABLED=0 GOOS=windows GOARCH=$$arch go build $$M -tags production,comlauncher,packedassets,conptypair -trimpath -ldflags="$(LDFLAGS) -H windowsgui" -o dist/magpie-windows-$$arch.exe . || exit 1; \
 	done; rm -f rsrc_windows_*.syso internal/update/launcher-*.com
 
 # The desktop app for Linux links GTK 3 and WebKitGTK 4.1 through cgo, so it
@@ -233,7 +224,7 @@ release-windows: assets-pack conpty-pair
 release-linux: assets-pack
 	@mkdir -p dist
 	@echo "  linux/$(shell go env GOARCH) (app)"
-	@$(LEANDEPS) $(HELPER) && go build $$M -tags "$(TAGS) packedassets packedhelper $(LEAN)" -trimpath -ldflags="$(LDFLAGS)" -o dist/magpie-linux-$(shell go env GOARCH) .
+	@$(LEANDEPS) $(HELPER) && go build $$M -tags "$(TAGS) packedassets packedhelper" -trimpath -ldflags="$(LDFLAGS)" -o dist/magpie-linux-$(shell go env GOARCH) .
 
 clean:
 	rm -rf magpie magpie.exe magpie.app dist .overlay .leandeps internal/gui/assets.zip internal/*/*.json.gz internal/gateway/chatpage/chat-demo.packed.zip rsrc_windows_*.syso internal/update/launcher-*.com internal/conptypair/amd64 internal/conptypair/arm64 internal/helperexe/helper.bin internal/helperexe/helper.sum

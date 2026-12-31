@@ -12,7 +12,6 @@ import (
 
 	"github.com/yetone/magpie/internal/access"
 	"github.com/yetone/magpie/internal/provider"
-	"github.com/yetone/magpie/internal/update"
 )
 
 // readOnlyRefused is every route a read-only key is refused, by the pattern
@@ -24,7 +23,6 @@ var readOnlyRefused = []string{
 	"GET /v1/magpie/library", "GET " + SkillsArchivePath, "GET " + SkillsPullPath,
 	// a release's file for another magpie's update: a client's, not a
 	// display's (update_files.go)
-	"GET " + update.UpstreamPath + "{sum}",
 	// the models this computer's agents are on: a client's picks to follow
 	"GET /v1/magpie/agent-models",
 	// an action of Claude Code's checked by a model: spends it
@@ -54,7 +52,6 @@ var readOnlyRefused = []string{
 	// a Codex reset, which can't be undone (#3850)
 	"POST " + provider.RemoteCodexResetPath,
 	// an update another magpie asks for, or pushes
-	"POST " + provider.RemoteUpdatePath, "GET " + update.PushPath, "POST " + update.PushPath,
 	"GET /v1/magpie/route", "GET /v1/magpie/plan", "GET /v1/magpie/trace", "GET " + DoctorPath,
 	"GET " + ClaudeRunsPath, "GET " + HeapPath, "GET " + CPUPath, "GET " + GoroutinesPath,
 	"POST " + RestartPath,

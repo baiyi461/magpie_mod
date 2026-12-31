@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func TestReplacedAndStaleNew(t *testing.T) {
+func TestReplaced(t *testing.T) {
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "magpie.exe")
 	os.WriteFile(exe, []byte("v1"), 0o755)
@@ -26,17 +26,5 @@ func TestReplacedAndStaleNew(t *testing.T) {
 	os.Chtimes(exe, time.Now(), started.ModTime().Add(time.Minute))
 	if !Replaced(exe, started) {
 		t.Fatal("a same-size update not seen")
-	}
-
-	// a .new that is exe over again goes; another stays
-	os.WriteFile(exe+".new", []byte("v1"), 0o755)
-	RemoveStaleNew(exe)
-	if _, err := os.Stat(exe + ".new"); !os.IsNotExist(err) {
-		t.Fatal("a .new the same as exe was kept")
-	}
-	os.WriteFile(exe+".new", []byte("v3"), 0o755)
-	RemoveStaleNew(exe)
-	if _, err := os.Stat(exe + ".new"); err != nil {
-		t.Fatal("a different .new was removed")
 	}
 }

@@ -46,7 +46,7 @@ type savedProxyJSON struct {
 }
 
 type proxyUseJSON struct {
-	Where    string `json:"where,omitempty"` // "global", "plugins", "updates" or "sync"; else a provider
+	Where    string `json:"where,omitempty"` // "global", "plugins" or "sync"; else a provider
 	Provider string `json:"provider,omitempty"`
 	Account  string `json:"account,omitempty"`
 	Shown    string `json:"shown,omitempty"` // Account by its name (provider.ProxyUse)
@@ -123,9 +123,6 @@ func savedProxies() []savedProxyJSON {
 		}
 		if strings.TrimSpace(cur.PluginProxy) == ref {
 			row.Uses = append(row.Uses, proxyUseJSON{Where: "plugins"})
-		}
-		if strings.TrimSpace(cur.UpdateProxy) == ref {
-			row.Uses = append(row.Uses, proxyUseJSON{Where: "updates"})
 		}
 		if strings.TrimSpace(cur.SyncProxy) == ref {
 			row.Uses = append(row.Uses, proxyUseJSON{Where: "sync"})

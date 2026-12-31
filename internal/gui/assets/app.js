@@ -6301,9 +6301,8 @@ function renderProviders(quiet) {
     // accounts list says of each, not a green "signed in"
     const inUse = (p.account?.logins || []).filter((l) => l.on || l.active);
     const lapsed = inUse.length > 0 && inUse.every((l) => l.lapsed);
-    const sub = el("div", "sub", p.account ? "" : p.host + " · " + models), ru = p.remoteUpdate;
+    const sub = el("div", "sub", p.account ? "" : p.host + " · " + models);
     if (p.account) sub.append(...partEls(tParts(lapsed ? "{user} is signed out" : "signed in as {user}", "user", shownOf(p, p.account.user))), " · " + models);
-    if (ru) sub.append(" · ", Object.assign(el("span", "rup", t(ru.say, ru)), { title: t(ru.tip, ru) }));
     // an account its vendor disabled, or OpenAI won't let share its plan,
     // named on the row (restLineOf)
     for (const [user, rs] of Object.entries(p.accountRests || {})) {
@@ -8777,9 +8776,8 @@ function openModal(content, quiet) {
   d.classList.remove("swap");
   if (!fresh && !quiet) { void d.offsetWidth; d.classList.add("swap"); } // content changed: a soft refresh, not a re-entrance
   frame(content);
-  // a prompt's editor is wider, a provider's grows with the window, long
-  // release notes make room for their outline (whatsnew.js wnOutline)
-  for (const c of ["wide", "roomy", "wn-outlined"]) d.classList.toggle(c, content.classList.contains(c));
+  // a prompt's editor is wider, a provider's grows with the window
+  for (const c of ["wide", "roomy"]) d.classList.toggle(c, content.classList.contains(c));
   // Keep focus through a redraw of an open editor.
   const active = d.contains(document.activeElement) ? document.activeElement : null;
   // found again by what it is and says, its aria-label or its label's

@@ -16,7 +16,7 @@ import (
 // (#7069). The relaunch and the restore are faked; the restart and
 // shutdown decisions between them are the real ones.
 func TestRestartKeepsConnectedAgents(t *testing.T) {
-	for _, how := range []string{"plain", "update", "automatic", "fallback"} {
+	for _, how := range []string{"plain", "fallback"} {
 		t.Run(how, func(t *testing.T) {
 			sandboxHome(t)
 			s := settings.Load()
@@ -25,11 +25,11 @@ func TestRestartKeepsConnectedAgents(t *testing.T) {
 				t.Fatal(err)
 			}
 			oldServed, oldDetect, oldRestore := servedHere, quitDetect, quitRestore
-			oldBundle, oldExe, oldRelaunch, oldHands, oldUpdates := bundleOf, executable, relaunchBinary, handsOver, updates
+			oldBundle, oldExe, oldRelaunch, oldHands := bundleOf, executable, relaunchBinary, handsOver
 			t.Cleanup(func() {
 				restartArranged.Store(false)
 				servedHere, quitDetect, quitRestore = oldServed, oldDetect, oldRestore
-				bundleOf, executable, relaunchBinary, handsOver, updates = oldBundle, oldExe, oldRelaunch, oldHands, oldUpdates
+				bundleOf, executable, relaunchBinary, handsOver = oldBundle, oldExe, oldRelaunch, oldHands
 			})
 			connected := []*agent.Agent{{ID: "codex", Name: "Codex"}}
 			servedHere = func() bool { return true }
@@ -44,13 +44,8 @@ func TestRestartKeepsConnectedAgents(t *testing.T) {
 			if err := os.WriteFile(exe, []byte("old magpie"), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			self, err := os.Stat(exe)
-			if err != nil {
-				t.Fatal(err)
-			}
 			executable = func() (string, error) { return exe, nil }
 			handsOver = func() bool { return false } // Windows' relaunch path
-			updates = &updater{exe: exe, self: self}
 			launches := 0
 			relaunchBinary = func(path, aside string, window bool, view string) error {
 				if path != exe {
@@ -63,13 +58,6 @@ func TestRestartKeepsConnectedAgents(t *testing.T) {
 			case "plain":
 				if !restartSelfNow(false, true, "settings") {
 					t.Fatal("plain restart was not arranged")
-				}
-			case "update", "automatic":
-				if err := os.WriteFile(exe, []byte("new magpie version"), 0o600); err != nil {
-					t.Fatal(err)
-				}
-				if !restartInto(false, true, "settings", how == "automatic") {
-					t.Fatal("updated restart was not arranged")
 				}
 			case "fallback":
 				ho := &handover{fallback: func() error { return relaunchBinary(exe, "", true, "settings") }}
@@ -89,7 +77,7 @@ func TestRestartKeepsConnectedAgents(t *testing.T) {
 }
 
 func TestRestartFailureStillRestoresOnLaterQuit(t *testing.T) {
-	for _, how := range []string{"plain", "update", "automatic", "fallback"} {
+	for _, how := range []string{"plain", "fallback"} {
 		t.Run(how, func(t *testing.T) {
 			sandboxHome(t)
 			s := settings.Load()
@@ -98,11 +86,11 @@ func TestRestartFailureStillRestoresOnLaterQuit(t *testing.T) {
 				t.Fatal(err)
 			}
 			oldServed, oldDetect, oldRestore := servedHere, quitDetect, quitRestore
-			oldBundle, oldExe, oldRelaunch, oldHands, oldUpdates := bundleOf, executable, relaunchBinary, handsOver, updates
+			oldBundle, oldExe, oldRelaunch, oldHands := bundleOf, executable, relaunchBinary, handsOver
 			t.Cleanup(func() {
 				restartArranged.Store(false)
 				servedHere, quitDetect, quitRestore = oldServed, oldDetect, oldRestore
-				bundleOf, executable, relaunchBinary, handsOver, updates = oldBundle, oldExe, oldRelaunch, oldHands, oldUpdates
+				bundleOf, executable, relaunchBinary, handsOver = oldBundle, oldExe, oldRelaunch, oldHands
 			})
 			connected := []*agent.Agent{{ID: "codex", Name: "Codex"}}
 			servedHere = func() bool { return true }
@@ -120,13 +108,8 @@ func TestRestartFailureStillRestoresOnLaterQuit(t *testing.T) {
 			if err := os.WriteFile(exe, []byte("old magpie"), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			self, err := os.Stat(exe)
-			if err != nil {
-				t.Fatal(err)
-			}
 			executable = func() (string, error) { return exe, nil }
 			handsOver = func() bool { return false }
-			updates = &updater{exe: exe, self: self}
 			relaunchBinary = func(string, string, bool, string) error {
 				return &update.BlockedError{Err: errors.New("the successor was refused")}
 			}
@@ -134,11 +117,6 @@ func TestRestartFailureStillRestoresOnLaterQuit(t *testing.T) {
 			switch how {
 			case "plain":
 				restarted = restartSelfNow(false, true, "settings")
-			case "update", "automatic":
-				if err := os.WriteFile(exe, []byte("new magpie version"), 0o600); err != nil {
-					t.Fatal(err)
-				}
-				restarted = restartInto(false, true, "settings", how == "automatic")
 			case "fallback":
 				ho := &handover{fallback: func() error { return relaunchBinary(exe, "", true, "settings") }}
 				restarted = ho.fail(errors.New("the successor could not take the socket"))

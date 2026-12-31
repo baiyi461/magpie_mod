@@ -128,7 +128,6 @@ func TestWallOverlaysStayOpaque(t *testing.T) {
 		// a menu is put on body by openProtoMenu, not in a page
 		".proto-menu .pm-item.pm-go",
 		// What's new's pinned heading, in the sheet (#modal), not a page
-		".whatsnew .wn-pin > div",
 		// paints translucent --card over opaque fixed --ground (--qt-sub-bg),
 		// hiding scrolling table cells while matching .qt-wrap (chen A12)
 		".qt .qt-sub",

@@ -345,7 +345,6 @@ func Main(v string) {
 	gateway.Version = version
 	plugin.MagpieVersion = version
 	netproxy.Install()
-	update.GUI = hasGUI
 	err = run(os.Args[1:])
 	proc.EndProbes() // a CLI still being asked something isn't left to init
 	sessions.Saved() // the session index kept, for the next run

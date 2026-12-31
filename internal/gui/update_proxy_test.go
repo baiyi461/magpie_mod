@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/yetone/magpie/internal/settings"
 )
 
 func TestApplicationUpdateRoutesAreNotServed(t *testing.T) {
@@ -17,9 +15,15 @@ func TestApplicationUpdateRoutesAreNotServed(t *testing.T) {
 	for _, req := range []struct{ method, path string }{
 		{"GET", "/api/update?fresh=1"},
 		{"GET", "/api/update/notes"},
+		{"POST", "/api/update/using"},
 		{"POST", "/api/update/check"},
 		{"POST", "/api/update/install"},
 		{"GET", "/api/whatsnew?all=1"},
+		{"POST", "/api/whatsnew/seen"},
+		{"POST", "/api/whatsnew/today"},
+		{"POST", "/api/settings/update-skip"},
+		{"POST", "/api/settings/update-hook"},
+		{"POST", "/api/settings/update-mirror"},
 	} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(req.method, req.path, strings.NewReader(`{}`)))
@@ -32,23 +36,5 @@ func TestApplicationUpdateRoutesAreNotServed(t *testing.T) {
 	var run struct{ Run string }
 	if err := json.Unmarshal(rec.Body.Bytes(), &run); err != nil || rec.Code != http.StatusOK || run.Run != strconv.FormatInt(runStarted, 10) || rec.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("restart state: %d %q %v", rec.Code, rec.Body.String(), err)
-	}
-}
-
-func TestSettingsProxyDoesNotRecheckReleases(t *testing.T) {
-	sandboxHome(t)
-	if err := settings.Save(settings.Settings{Proxy: "direct"}); err != nil {
-		t.Fatal(err)
-	}
-	old := updates
-	updates = &updater{state: "error"}
-	t.Cleanup(func() { updates = old })
-	rec := httptest.NewRecorder()
-	Handler(nil, nil).ServeHTTP(rec, httptest.NewRequest("POST", "/api/settings", strings.NewReader(`{"proxy":"http://127.0.0.1:1"}`)))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("settings save: %d %s", rec.Code, rec.Body)
-	}
-	if got := updates.json().State; got != "error" {
-		t.Fatalf("settings save changed the inactive updater to %q", got)
 	}
 }

@@ -2591,44 +2591,12 @@ in [`cliproxy_mgmt_test.go`](../../internal/gateway/cliproxy_mgmt_test.go);
 the last reads it through a port of T3 Code's hub reader, usage parsers
 and `hubPoolResetAt` (at 0c8e46b0).
 
-`POST /v1/magpie/update?version=<v>` (`Server.remoteUpdate` in
-[`remote_update.go`](../../internal/gateway/remote_update.go),
-nnlrl_75403 on Discord) has this magpie update itself to its channel's
-latest once `v` (the asking magpie's version) is newer than its own. It
-replaces the program, so its admission is the Codex reset's: another
-machine only while magpie is shared (`sharedWith`), never a browser
-(`fromBrowser`), an enabled key with full access from loopback too (401
-without one), a read-only key 403 `gateway_key_read_only` and a held or
-short-lived key 403 `gateway_key_held`. The work is the updater's, set with `SetUpdater`
-by the app (`updater.updateAsked`) and by `magpie serve`
-(`serveUpdateAsked`); with none the answer is `unsupported`. It answers
-a `provider.RemoteUpdate` (`state` updating, current, off or
-unsupported with `why`) and its own `version`.
-`TestRemoteUpdateNeedsAFullKey` sends it the same refused cases as the
-Codex reset and expects the updater never called;
-`TestRemoteMagpieAskedToFollow` runs `provider.UpdateRemotes` against a
-real gateway.
-
-`GET`/`POST /v1/magpie/update-push` (`pushInfo` and `takePush` in
-[`update_push.go`](../../internal/gateway/update_push.go), KaCli on
-Discord) take an update another magpie pushes here, for a computer whose
-own link to GitHub is poor. The admission is `remoteUpdate`'s
-(`pushAllowed`). GET answers the `version` this magpie runs and the
-release file it installs from (`asset`, `state` ready), or why it takes
-none (`unsupported` with `why`, from `SetPusher`'s `Pusher`; none set is
-`source`). `POST ?check=1` with a `update.PushMeta` (version, asset, the
-signed checksum list, its signature and attestation bundles) answers
-ready or 422 with the reason; `POST` without it reads a multipart body,
-`release` then `file`, refuses the release (422) before reading a byte of
-the file, hashes the file against the signed checksum as it comes
-(`update.ReceivePushed`), and hands it to `Pusher.TakePush`, which puts
-it in through `download` reading only that file. A copy that can't take
-one answers 409 with its `provider.RemoteUpdate`. Nothing about the
-sender is trusted: `update.PushedRelease` needs the ed25519 signature
-over the list with the built-in key, `MAGPIE_UPDATE_FEED` or not.
-`TestPushNeedsAFullKey` sends all three requests from every refused
-caller and expects the pusher never called, and a release signed by
-another key refused for its signature with the owner's key.
+The fork does not serve remote application updates or release pushes.
+`POST /v1/magpie/restart` still lets a local program ask a compatible
+`magpie serve` to restart into an executable already installed on disk. It
+cannot download or install anything. See [`restart.go`](../../internal/gateway/restart.go)
+for the loopback and browser checks, and
+[`serve_follow.go`](../../internal/cli/serve_follow.go) for process handoff.
 
 A remote provider serves the conversation, token-counting, System One,
 embeddings, rerank, Decisions, speech-to-text, image generation/edit and video

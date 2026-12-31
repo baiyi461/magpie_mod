@@ -29,7 +29,7 @@ func TestDockerImageHasWhatItBuildsFrom(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cmd := exec.Command("go", "list", "-deps", "-tags", "nogui,grpcnotrace", "-f",
+	cmd := exec.Command("go", "list", "-deps", "-tags", "nogui", "-f",
 		`{{if not .Standard}}{{$d := .Dir}}{{range .GoFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}`+
 			`{{range .SFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}{{range .EmbedFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}{{end}}`, ".")
 	cmd.Env = append(os.Environ(), "GOOS=linux", "GOARCH=amd64", "CGO_ENABLED=0", "GOPROXY=off", "GOFLAGS=-mod=readonly")

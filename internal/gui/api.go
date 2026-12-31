@@ -75,7 +75,7 @@ import (
 // check is a bare Lstat: telling a *stale* copy from a current one would
 // mean running the old binary, and `magpie version` isn't read-only — it
 // migrates the user's settings first, with the old build's migrations. Only
-// `magpie update`, which the user started, reads versions (update.StaleCLI).
+// This only inspects the executable path; it does not start the CLI.
 // "" when the command is the link or absent, this isn't the Mac, or the
 // advice was dismissed for this version.
 func cliBehind() string {
@@ -866,14 +866,6 @@ type settingsJSON struct {
 	// which is enough to read it, nor the token (KFCMacdonald_s on X)
 	NtfySet      bool `json:"ntfySet,omitempty"`
 	NtfyTokenSet bool `json:"ntfyTokenSet,omitempty"`
-	// the update webhook a container calls to be updated (update.Hook):
-	// its host alone, never its path, query or token; UpdateHookEnv, it
-	// is MAGPIE_UPDATE_HOOK's; UpdateHookShow, magpie runs in a container,
-	// where Settings › About offers it
-	UpdateHookHost     string `json:"updateHookHost,omitempty"`
-	UpdateHookTokenSet bool   `json:"updateHookTokenSet,omitempty"`
-	UpdateHookEnv      bool   `json:"updateHookEnv,omitempty"`
-	UpdateHookShow     bool   `json:"updateHookShow,omitempty"`
 	// where other machines reach the gateway while it is shared, or
 	// MAGPIE_ADDR puts it on the network (OnNetwork)
 	LANURLs []string `json:"lanURLs,omitempty"`
@@ -1211,11 +1203,7 @@ func settingsState() settingsJSON {
 	s.ServerChanSet, s.ServerChanKey = strings.TrimSpace(s.ServerChanKey) != "", ""
 	s.NtfySet, s.NtfyTopic = strings.TrimSpace(s.NtfyTopic) != "", ""
 	s.NtfyTokenSet, s.NtfyToken = strings.TrimSpace(s.NtfyToken) != "", ""
-	if h := update.HookOf(s.Settings); h.On() {
-		s.UpdateHookHost, s.UpdateHookTokenSet, s.UpdateHookEnv = h.Host(), h.Token != "", h.Env
-	}
 	s.UpdateHook, s.UpdateHookToken = "", ""
-	s.UpdateHookShow = inContainer()
 	// the GitHub token, masked, and where the library's requests take one
 	// from: Settings, or the environment variable named
 	own := strings.TrimSpace(s.GitHubToken)
@@ -2610,29 +2598,6 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 			return
 		}
 		provider.ForgetAccounts()
-		writeJSON(rw, settingsState())
-	})
-	// the version the header's Update pill is hidden for, until a newer one
-	// is out: set from the pill, cleared ("") from Settings
-	mux.HandleFunc("POST /api/settings/update-skip", func(rw http.ResponseWriter, r *http.Request) {
-		var in struct {
-			Version string `json:"version"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-			fail(rw, err)
-			return
-		}
-		s := settings.Load()
-		s.UpdateSkip = strings.TrimSpace(in.Version)
-		if s.UpdateSkip != "" {
-			updates.quietAgain() // a dismissal holds for the quiet, not only the next release
-		} else {
-			updates.unhush() // Show again
-		}
-		if err := settings.Save(s); err != nil {
-			fail(rw, err)
-			return
-		}
 		writeJSON(rw, settingsState())
 	})
 	// whether the agents' lists name a model with its provider's after it or
@@ -4292,38 +4257,6 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 		}
 		writeJSON(rw, settingsState())
 	})
-	// the update webhook a container calls to be updated (update.Hook;
-	// Sunwuyuan on Discord), and its token: written and never read back by
-	// the page, as the alert channels' are. A field left out stays; ""
-	// takes it away, and the address taken away takes its token too.
-	mux.HandleFunc("POST /api/settings/update-hook", func(rw http.ResponseWriter, r *http.Request) {
-		var in struct {
-			Hook  *string `json:"hook"`
-			Token *string `json:"token"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-			fail(rw, err)
-			return
-		}
-		s := settings.Load()
-		if in.Hook != nil {
-			if s.UpdateHook = strings.TrimSpace(*in.Hook); s.UpdateHook == "" {
-				s.UpdateHookToken = ""
-			}
-		}
-		if in.Token != nil {
-			s.UpdateHookToken = *in.Token
-		}
-		if err := settings.CheckUpdateHook(s.UpdateHook, s.UpdateHookToken); err != nil {
-			fail(rw, err)
-			return
-		}
-		if err := settings.Save(s); err != nil {
-			fail(rw, err)
-			return
-		}
-		writeJSON(rw, settingsState())
-	})
 	// a message to the saved Telegram chat, Discord webhook, Pushover user,
 	// DingTalk robot, ServerChan SendKey or ntfy topic, to see that it arrives
 	mux.HandleFunc("POST /api/alert-channels/test", func(rw http.ResponseWriter, r *http.Request) {
@@ -4358,32 +4291,6 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 			return
 		}
 		writeJSON(rw, map[string]bool{"ok": true})
-	})
-	// the GitHub download mirror updates come through (#893), the same
-	// setting `magpie update mirror` sets: a full https:// prefix, or ""
-	// for GitHub itself. The feed and its checksums are never the mirror's.
-	mux.HandleFunc("POST /api/settings/update-mirror", func(rw http.ResponseWriter, r *http.Request) {
-		var in struct {
-			Mirror string `json:"mirror"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-			fail(rw, err)
-			return
-		}
-		m := strings.TrimSpace(in.Mirror)
-		if m != "" {
-			if err := update.CheckMirrorURL(m); err != nil {
-				fail(rw, err)
-				return
-			}
-		}
-		s := settings.Load()
-		s.UpdateMirror = m
-		if err := settings.Save(s); err != nil {
-			fail(rw, err)
-			return
-		}
-		writeJSON(rw, settingsState())
 	})
 	// a web search API added, given a new key or address, switched on or
 	// off, or taken away; or the APIs put in a new order (#2286); or those

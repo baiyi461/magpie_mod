@@ -1,7 +1,9 @@
 package update
 
 import (
+	"bytes"
 	"errors"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -45,7 +47,10 @@ func TestRestartThatDoesntStartEnds(t *testing.T) {
 		return nil
 	}
 	t.Cleanup(func() { restartStarts, restartExit, restartInto = was, wasExit, wasInto })
-	buf := logged(t)
+	var buf bytes.Buffer
+	before := log.Writer()
+	log.SetOutput(&buf)
+	t.Cleanup(func() { log.SetOutput(before) })
 	if err := Restart("the-new-one", nil, nil, func() {}); err != nil {
 		t.Fatal(err)
 	}

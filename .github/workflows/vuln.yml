@@ -37,9 +37,9 @@ jobs:
         # The desktop app needs cgo but on Windows, so macOS and Linux are
         # read as the terminal build, which has everything but the window.
         include:
-          - {os: darwin, tags: 'nogui,grpcnotrace'}
-          - {os: linux, tags: 'nogui,grpcnotrace'}
-          - {os: windows, tags: 'production,grpcnotrace'}
+          - {os: darwin, tags: 'nogui'}
+          - {os: linux, tags: 'nogui'}
+          - {os: windows, tags: 'production'}
     name: govulncheck (${{ matrix.os }})
     steps:
       - uses: actions/checkout@v4

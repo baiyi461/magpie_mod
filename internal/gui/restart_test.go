@@ -34,9 +34,6 @@ func TestRestartStartsMagpieAgain(t *testing.T) {
 	bundleOf = func() string { return "" }
 	executable = func() (string, error) { return "/opt/magpie/magpie", nil }
 	handsOver = func() bool { return false } // Windows': opened once this one has exited
-	if s := updates.json().State; s == "ready" {
-		t.Fatalf("an update is staged in the test: %q", s)
-	}
 	type relaunch struct {
 		exe, aside, view string
 		window           bool
@@ -113,10 +110,12 @@ func TestRestartStartsMagpieAgain(t *testing.T) {
 	}
 }
 
-// TestUpdateSaysItsRun: a page that restarted magpie with no update
-// reloads once another run answers; /api/update says which run it is.
-func TestUpdateSaysItsRun(t *testing.T) {
-	if j := updates.json(); j.Run == 0 || j.Run != runStarted {
-		t.Fatalf("run %d, want %d", j.Run, runStarted)
+func eventually2(t *testing.T, most time.Duration, what string, ok func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(most); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		if ok() {
+			return
+		}
 	}
+	t.Fatal(what)
 }

@@ -246,3 +246,15 @@ func TestPageMapsModulesByContent(t *testing.T) {
 		t.Errorf("the map names %d scripts", n)
 	}
 }
+
+func TestBootNamesTheVersionThatServedThePage(t *testing.T) {
+	sandboxHome(t)
+	oldVersion := Version
+	Version = "0.1.777"
+	defer func() { Version = oldVersion }()
+	rec := httptest.NewRecorder()
+	Handler(nil, nil).ServeHTTP(rec, httptest.NewRequest("GET", "/boot.js", nil))
+	if !strings.Contains(rec.Body.String(), `"version":"0.1.777"`) {
+		t.Fatalf("boot.js doesn't name the version: %s", rec.Body)
+	}
+}

@@ -10,14 +10,8 @@ import (
 	"github.com/yetone/magpie/internal/provider"
 )
 
-// RestartPath is where `magpie update`, once it has put a new version in,
-// asks the magpie serving the gateway to restart into it
-// (gaubeebangeel on X: an agent served by magpie runs the update at 4am,
-// and the app stayed on the old version until someone quit and reopened
-// it, which cut whatever the agents had in flight). The app restarts the
-// way its own update does: on a Mac or Linux it hands the gateway to the
-// new version, so the request that ran the update, and every other,
-// goes on. Loopback only, from a program, never a page.
+// RestartPath lets a local program ask a compatible gateway to restart
+// into a version already installed on disk. It does not fetch an update.
 const RestartPath = "/v1/magpie/restart"
 
 // RestartReply is what RestartPath answers.
@@ -48,8 +42,8 @@ type RestartReply struct {
 
 var restarter atomic.Pointer[func(version string) RestartReply]
 
-// SetRestarter has RestartPath call f with the version `magpie update`
-// put in; the gui's updater sets it. Without one the answer is
+// SetRestarter has RestartPath call f with the installed version the
+// caller supplies. Without one the answer is
 // "unsupported".
 func SetRestarter(f func(version string) RestartReply) {
 	if f == nil {
@@ -61,7 +55,7 @@ func SetRestarter(f func(version string) RestartReply) {
 
 var forceRestarter atomic.Pointer[func(version string) RestartReply]
 
-// SetForceRestarter is SetRestarter's for `magpie update --force`: f
+// SetForceRestarter handles a caller that asks to restart without waiting: f
 // restarts at once, whatever is in flight. Without one a forced ask gets
 // the ordinary answer, with Forced unset.
 func SetForceRestarter(f func(version string) RestartReply) {
@@ -78,11 +72,11 @@ func SetForceRestarter(f func(version string) RestartReply) {
 func restartRefused(r *http.Request) string {
 	switch {
 	case !local(r):
-		return "magpie restarts to update only when a program on this computer asks, over loopback: run magpie update there"
+		return "only a program on this computer can ask the gateway to restart over loopback"
 	case fromBrowser(r):
-		return "magpie doesn't restart when a web page asks: run magpie update in a terminal"
+		return "a web page cannot ask the gateway to restart"
 	case !loopbackHost(r.Host):
-		return "magpie restarts to update only on a call to localhost or a loopback address, not " + r.Host + ": run magpie update"
+		return "the gateway restarts only on a call to localhost or a loopback address, not " + r.Host
 	}
 	return ""
 }

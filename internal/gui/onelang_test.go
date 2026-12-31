@@ -6,7 +6,6 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -321,47 +320,6 @@ func TestPageNamesItsLanguagesWords(t *testing.T) {
 	}
 }
 
-// whatsnew.js has the notes' Chinese names of its areas itself, as a page
-// in Traditional Chinese reads those notes without the Simplified words:
-// they are i18n.js's.
-func TestNoteAreasInChinese(t *testing.T) {
-	src, err := os.ReadFile("assets/whatsnew.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	list := func(name string) []string {
-		m := regexp.MustCompile(`const ` + name + ` = \[(.*)\];`).FindSubmatch(src)
-		if m == nil {
-			t.Fatalf("no %s", name)
-		}
-		var out []string
-		for _, q := range regexp.MustCompile(`"([^"]*)"`).FindAllSubmatch(m[1], -1) {
-			out = append(out, string(q[1]))
-		}
-		return out
-	}
-	areas, said := list("NOTE_AREAS"), list("NOTE_AREAS_ZH")
-	if len(areas) < 12 || len(said) != len(areas) {
-		t.Fatalf("%d areas, %d in Chinese", len(areas), len(said))
-	}
-	b, err := os.ReadFile("assets/i18n.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	words := parsePageWordsIn(string(b), "zh")["zh"]
-	for i, k := range areas {
-		want := words[k]
-		if want == "" {
-			want = k
-		}
-		if said[i] != want {
-			t.Errorf("%s is %q in whatsnew.js, %q in i18n.js", k, said[i], want)
-		}
-	}
-}
-
-// Every line of the languages left out of the words is asked whether it ends
-// one: none of them becomes a string for it (14 MB of them a page load).
 func TestWordsEndMakesNoString(t *testing.T) {
 	word := []byte("    \"Add a provider\": \"" + strings.Repeat("Anbieter hinzufügen ", 40) + "\",\n")
 	for l, want := range map[string]bool{"  },\n": true, "  }\n": true, "  },\r\n": true, "  }": true, string(word): false, "  }, x\n": false, "    },\n": false, "\n": false} {

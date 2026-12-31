@@ -90,7 +90,7 @@ func handoverSandbox(t *testing.T, up string) *gateway.Server {
 	if gw == nil {
 		t.Fatal("the gateway wasn't served")
 	}
-	eventually(t, "the gateway never listened", func() bool { return gw.Addr() != "" })
+	eventually2(t, 10*time.Second, "the gateway never listened", func() bool { return gw.Addr() != "" })
 	t.Setenv("MAGPIE_ADDR", gw.Addr()) // as the new one finds it in settings
 	return gw
 }
@@ -184,10 +184,6 @@ func TestRestartHandsTheGatewayOver(t *testing.T) {
 	stream := bufio.NewReader(resp.Body)
 	if line, err := stream.ReadString('\n'); err != nil || !strings.Contains(line, "first") {
 		t.Fatalf("the stream's first chunk: %q %v", line, err)
-	}
-	// it doesn't hold the restart back
-	if b := restartBusy(); b.Any() {
-		t.Fatalf("a restart that hands over waits for %+v", b)
 	}
 
 	// requests all along the restart are answered
@@ -354,16 +350,6 @@ func TestHandoverNotMadeRestartsAsBeforeOnceIdle(t *testing.T) {
 	}
 }
 
-func eventually2(t *testing.T, most time.Duration, what string, ok func() bool) {
-	t.Helper()
-	for deadline := time.Now().Add(most); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-		if ok() {
-			return
-		}
-	}
-	t.Fatal(what)
-}
-
 // #4938: the copy an update left, hidden, lived on for three hours
 // beside the new version, its loops writing and fetching, because its
 // quit waited on something that never came. Past its drain and a little
@@ -394,15 +380,12 @@ func TestHandedOverQuitsByItsDeadline(t *testing.T) {
 // was deleted starts is ended before it runs), and magpie quit with
 // nothing to bring it back. When neither starts, this one stays up and
 // says why, as a restart without a handover does.
-func TestHandoverNeitherStartsStaysUpAndSaysSo(t *testing.T) {
+func TestHandoverNeitherStartsStaysUp(t *testing.T) {
 	// the caller's leave as it comes: at once, or after the handover has
 	// given up, since a restart leaves on a goroutine of its own
 	for _, late := range []bool{false, true} {
 		t.Run(map[bool]string{false: "leave at once", true: "leave after it gave up"}[late], func(t *testing.T) {
 			gw := handoverSandbox(t, "http://127.0.0.1:1")
-			o := updates
-			updates = &updater{state: "ready"}
-			defer func() { updates = o }()
 			startBeside = func(string, bool, string) error { return errors.New("the shell that opens the new version didn't run") }
 			relaunchBinary = func(string, string, bool, string) error {
 				return errors.New("the shell that opens the new version didn't run")
@@ -415,9 +398,7 @@ func TestHandoverNeitherStartsStaysUpAndSaysSo(t *testing.T) {
 			}
 			quit := make(chan struct{})
 			if late {
-				eventually2(t, 10*time.Second, "the restart never gave up", func() bool {
-					return strings.Contains(updates.json().Error, "couldn't be started")
-				})
+				eventually2(t, 10*time.Second, "the restart never gave up", func() bool { return pending.Load() == nil })
 				// past the give-up: without stay's wait, nothing is pending
 				// by now (the pause only makes the old order likelier; the
 				// fix passes in either)
@@ -432,9 +413,6 @@ func TestHandoverNeitherStartsStaysUpAndSaysSo(t *testing.T) {
 			}
 			if pid, err := answeredBy(gw.Addr(), 30*time.Second); pid != os.Getpid() {
 				t.Errorf("the gateway isn't this one's any more: pid %d, %v", pid, err)
-			}
-			if j := updates.json(); !strings.Contains(j.Error, "couldn't be started") {
-				t.Errorf("nothing says why: %+v", j)
 			}
 			// it runs on as the app: its loops too (#8280)
 			waitFor(t, "the loops didn't run again once it stayed", func() bool {

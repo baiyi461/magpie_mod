@@ -92,7 +92,7 @@ func webShutdownChild(t *testing.T, mode, phase, home string) {
 		t.Fatal("test gateway did not start")
 	}
 	t.Cleanup(stopServing)
-	eventually(t, "test gateway did not listen", func() bool { return gw.Addr() != "" })
+	eventually2(t, 10*time.Second, "test gateway did not listen", func() bool { return gw.Addr() != "" })
 	msgs := `[{"role":"user","content":"first-turn"}]`
 	if phase == "after" {
 		msgs = `[{"role":"user","content":"first-turn"},{"role":"assistant","content":"ok"},{"role":"user","content":"next-turn"}]`

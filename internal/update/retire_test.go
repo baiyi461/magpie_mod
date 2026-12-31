@@ -14,144 +14,6 @@ import (
 	"time"
 )
 
-// #4983, #2362: on macOS 13 every update quit magpie for good. Install
-// deleted the app magpie was running from, and a process whose program
-// file is gone is refused every program it starts: the open of the new
-// version (the handover's, which waited 60s for nothing) and the shell
-// that relaunches it, which never wrote a line to relaunch.log. The copy
-// magpie runs from stays, on the app's volume, where neither the next
-// download (Stage clears stageDir) nor anything else removes it, and it
-// isn't named like an app (#3965).
-func TestInstallKeepsTheAppItRunsFrom(t *testing.T) {
-	apps := filepath.Join(t.TempDir(), "Applications")
-	bundle := filepath.Join(apps, "magpie.app")
-	app(t, bundle, "old")
-	// the file a running magpie is: the same file, moved, is still it
-	exe := filepath.Join(bundle, "Contents", "MacOS", "magpie")
-	os.MkdirAll(filepath.Dir(exe), 0o755)
-	os.WriteFile(exe, []byte("old magpie"), 0o755)
-	running, err := os.Stat(exe)
-	if err != nil {
-		t.Fatal(err)
-	}
-	staged := filepath.Join(stageDir(apps), stagedName)
-	app(t, staged, "new")
-
-	if err := Install(staged, bundle); err != nil {
-		t.Fatal(err)
-	}
-	if version(t, bundle) != "new" {
-		t.Fatal("the new app isn't in place")
-	}
-	// the next update's download starts its folder over
-	os.RemoveAll(stageDir(apps))
-	kept, _ := filepath.Glob(filepath.Join(retiredDir(bundle), "*", "Contents", "MacOS", "magpie"))
-	if len(kept) != 1 {
-		t.Fatalf("install deleted the app magpie was running from: kept %q", kept)
-	}
-	if fi, err := os.Stat(kept[0]); err != nil || !os.SameFile(fi, running) {
-		t.Errorf("the program kept isn't the one running (%v)", err)
-	}
-	if !strings.HasPrefix(kept[0], apps+string(filepath.Separator)) {
-		t.Errorf("kept off the app's folder, where a move is a copy and a delete: %s", kept[0])
-	}
-	noApps(t, retiredDir(bundle))
-
-	// a second update, while the first copy still runs, keeps each apart
-	was := runFrom
-	runFrom = func(string) bool { return true }
-	defer func() { runFrom = was }()
-	staged = filepath.Join(stageDir(apps), stagedName)
-	app(t, staged, "newer")
-	if err := Install(staged, bundle); err != nil {
-		t.Fatal(err)
-	}
-	if es, _ := os.ReadDir(retiredDir(bundle)); len(es) != 2 {
-		t.Errorf("after two installs %d copies are kept, want 2", len(es))
-	}
-}
-
-// leon38998 on Discord, #8280: macOS asked again to let magpie find
-// devices on the local network after every update. The magpie finishing
-// its requests after an update ran from .magpie-old/<pid>-<random>, a
-// path new each time. The copy goes to the first free numbered place
-// instead, the same one each update once the copy before is gone.
-func TestRetiredCopyKeepsOneName(t *testing.T) {
-	apps := filepath.Join(t.TempDir(), "Applications")
-	bundle := filepath.Join(apps, "magpie.app")
-	app(t, bundle, "v1")
-	was := runFrom
-	t.Cleanup(func() { runFrom = was })
-	install := func(v string) {
-		t.Helper()
-		staged := filepath.Join(stageDir(apps), stagedName)
-		app(t, staged, v)
-		if err := Install(staged, bundle); err != nil {
-			t.Fatal(err)
-		}
-	}
-	kept := func() []string {
-		es, _ := os.ReadDir(retiredDir(bundle))
-		var names []string
-		for _, e := range es {
-			names = append(names, e.Name())
-		}
-		return names
-	}
-
-	install("v2")
-	if got := kept(); len(got) != 1 || got[0] != "0" {
-		t.Fatalf("the copy replaced is kept as %q, want [0]", got)
-	}
-	if version(t, filepath.Join(retiredDir(bundle), "0")) != "v1" {
-		t.Error("the copy at 0 isn't the one replaced")
-	}
-
-	// still run from: the next goes beside it, never over it
-	runFrom = func(string) bool { return true }
-	install("v3")
-	if got := kept(); len(got) != 2 || got[0] != "0" || got[1] != "1" {
-		t.Fatalf("with the first still run from, kept %q, want [0 1]", got)
-	}
-	if version(t, filepath.Join(retiredDir(bundle), "0")) != "v1" {
-		t.Error("a copy in use was written over")
-	}
-
-	if runtime.GOOS != "darwin" {
-		return // the copies are removed on a Mac only (unusedRetired)
-	}
-	// once nothing runs from them, the next update's copy is at 0 again
-	runFrom = func(string) bool { return false }
-	install("v4")
-	if got := kept(); len(got) != 1 || got[0] != "0" {
-		t.Fatalf("after the old copies were done with, kept %q, want [0]", got)
-	}
-	if version(t, filepath.Join(retiredDir(bundle), "0")) != "v3" {
-		t.Error("the copy at 0 isn't the one just replaced")
-	}
-	if version(t, bundle) != "v4" {
-		t.Error("the new app isn't in place")
-	}
-}
-
-// A failed swap leaves the app where it was, and no folder of old copies.
-func TestInstallFailingKeepsTheAppInPlace(t *testing.T) {
-	apps := filepath.Join(t.TempDir(), "Applications")
-	bundle := filepath.Join(apps, "magpie.app")
-	app(t, bundle, "old")
-	if err := Install(filepath.Join(stageDir(apps), stagedName), bundle); err == nil {
-		t.Fatal("installed with nothing staged")
-	}
-	if version(t, bundle) != "old" {
-		t.Error("the app wasn't put back")
-	}
-	if _, err := os.Stat(retiredDir(bundle)); !os.IsNotExist(err) {
-		t.Errorf("a folder of old copies is left: %v", err)
-	}
-}
-
-// helperEnv has this test binary, copied into an app, run as the magpie
-// still running the old version (a `magpie web` beside the app).
 const (
 	helperEnv = "MAGPIE_TEST_RETIRED_RUNNING"
 	helperUp  = "running from the old app"
@@ -201,11 +63,14 @@ func TestRetiredKeptWhileRunFrom(t *testing.T) {
 	if line, err := bufio.NewReader(said).ReadString('\n'); strings.TrimSpace(line) != helperUp {
 		t.Fatalf("the process to run from the old app said %q: %v", line, err)
 	}
-	staged := filepath.Join(stageDir(apps), stagedName)
-	app(t, staged, "new")
-	if err := Install(staged, bundle); err != nil {
+	retired := filepath.Join(retiredDir(bundle), "old")
+	if err := os.MkdirAll(filepath.Dir(retired), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.Rename(bundle, retired); err != nil {
+		t.Fatal(err)
+	}
+	app(t, bundle, "new")
 
 	RemoveRetired(bundle)
 	if kept, _ := os.ReadDir(retiredDir(bundle)); len(kept) != 1 {

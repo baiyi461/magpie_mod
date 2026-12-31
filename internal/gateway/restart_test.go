@@ -100,3 +100,19 @@ func TestRestartForceReachesTheForcingRestarter(t *testing.T) {
 		t.Errorf("asked %v", which)
 	}
 }
+
+func TestGatewayDoesNotServeApplicationUpdates(t *testing.T) {
+	mux := (&Server{}).routes()
+	for _, want := range []struct{ method, path, pattern string }{
+		{"GET", "/v1/magpie/update/hash", "/"},
+		{"POST", "/v1/magpie/update", "/"},
+		{"GET", "/v1/magpie/update-push", "/"},
+		{"POST", "/v1/magpie/update-push", "/"},
+		{"POST", RestartPath, "POST " + RestartPath},
+	} {
+		_, pattern := mux.Handler(httptest.NewRequest(want.method, want.path, nil))
+		if pattern != want.pattern {
+			t.Errorf("%s %s matches %q, want %q", want.method, want.path, pattern, want.pattern)
+		}
+	}
+}

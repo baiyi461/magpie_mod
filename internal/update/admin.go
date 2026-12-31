@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io/fs"
 	"os/exec"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
@@ -57,8 +56,6 @@ var run = func(name string, args ...string) ([]byte, error) {
 }
 
 // asAdmin runs a shell script as root, after the system's password prompt.
-func asAdmin(script string) error { return AsAdmin("magpie is updating itself.", script) }
-
 // AsAdmin runs a shell script as root, after the system's password prompt,
 // which says why (on a Mac). ErrCanceled is the prompt dismissed.
 func AsAdmin(why, script string) error {
@@ -84,14 +81,6 @@ func AsAdmin(why, script string) error {
 		}
 	}
 	return err
-}
-
-// swapScript moves bundle aside to old and staged into its place, putting
-// bundle back if the second move fails. old is kept: the magpie running
-// from it still starts programs (Install).
-func swapScript(staged, bundle, old string) string {
-	s, b, o, d := shellQuote(staged), shellQuote(bundle), shellQuote(old), shellQuote(filepath.Dir(old))
-	return "mkdir -p " + d + " && mv " + b + " " + o + " && if mv " + s + " " + b + "; then :; else mv " + o + " " + b + "; exit 1; fi"
 }
 
 // shellQuote quotes s for the scripts /bin/sh runs here; a line for the

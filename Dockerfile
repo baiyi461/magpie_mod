@@ -9,8 +9,8 @@ RUN go mod download
 COPY . .
 
 ARG VERSION=dev
-# grpcnotrace: as LEAN in the Makefile; godebugDefault: as HEAPDEPTH.
-RUN CGO_ENABLED=0 go build -tags nogui,grpcnotrace -trimpath \
+# godebugDefault: as HEAPDEPTH in the Makefile.
+RUN CGO_ENABLED=0 go build -tags nogui -trimpath \
       -ldflags "-s -w -X runtime.godebugDefault=profstackdepth=20 -X main.version=${VERSION}" -o /out/magpie . \
     && mkdir -p /config/home /config/cache /config/data /config/state
 

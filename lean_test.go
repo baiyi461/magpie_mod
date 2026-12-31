@@ -16,36 +16,15 @@ import (
 	"testing"
 )
 
-// gRPC's request tracing (golang.org/x/net/trace) renders its /debug pages
-// with html/template, and a reachable template Execute stops the linker
-// dropping exported methods nothing calls (TestNothingKeepsEveryMethod).
-// The Makefile's LEAN tags leave it out; this holds every build of the
-// binary there to them.
+// The desktop app's release builds link the Wails overlay so the linker
+// can still drop the exported methods nothing calls.
 func TestEveryBuildIsLean(t *testing.T) {
 	b, err := os.ReadFile("Makefile")
 	if err != nil {
 		t.Fatal(err)
 	}
 	mk := string(b)
-	if !regexp.MustCompile(`(?m)^LEAN\s*=.*\bgrpcnotrace\b`).MatchString(mk) {
-		t.Fatal("the Makefile's LEAN has no grpcnotrace")
-	}
-	// A line that builds or installs package main (" ." at its end, or
-	// before "||" or "&&"); the launcher and go run lines build others.
 	main := regexp.MustCompile(`go (build|install) .* \.( |$|;)`)
-	n := 0
-	for _, l := range strings.Split(mk, "\n") {
-		if !main.MatchString(l) || strings.Contains(l, "-tags dev ") {
-			continue
-		}
-		n++
-		if !strings.Contains(l, "$(LEAN)") {
-			t.Errorf("a build of magpie without $(LEAN):\n%s", strings.TrimSpace(l))
-		}
-	}
-	if n < 7 {
-		t.Errorf("found %d builds of magpie in the Makefile, want at least 7 (build, cli, build-release, install, release-cli, release-windows, release-linux)", n)
-	}
 	// The desktop app's release builds (packedassets, not nogui) link
 	// build/leandeps.sh's Wails (TestNothingKeepsEveryMethod).
 	apps := 0
@@ -64,24 +43,16 @@ func TestEveryBuildIsLean(t *testing.T) {
 	if !regexp.MustCompile(`(?m)^LEANDEPS\s*=.*sh build/leandeps\.sh`).MatchString(mk) {
 		t.Error("the Makefile's LEANDEPS doesn't run build/leandeps.sh")
 	}
-	d, err := os.ReadFile("Dockerfile")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !regexp.MustCompile(`go build -tags \S*grpcnotrace`).Match(d) {
-		t.Error("the Dockerfile's build leaves out grpcnotrace")
-	}
 }
 
-// The tag only means something while gRPC still reads it: with LEAN's tags
-// no release build links x/net/trace.
-func TestLeanTagsKeepTracingOut(t *testing.T) {
+// Retiring the application updater removed gRPC and its request tracing.
+func TestReleaseDoesNotLinkGRPCTracing(t *testing.T) {
 	for _, c := range []struct{ goos, tags string }{
 		// packedassets and comlauncher embed files a release makes first,
 		// and change nothing gRPC links.
-		{"linux", "nogui,grpcnotrace"},
-		{"windows", "production,grpcnotrace"},
-		{"darwin", "production,grpcnotrace"},
+		{"linux", "nogui"},
+		{"windows", "production"},
+		{"darwin", "production"},
 	} {
 		cmd := exec.Command("go", "list", "-deps", "-tags", c.tags, ".")
 		// go list runs no compiler, so the darwin app's cgo files are
@@ -102,8 +73,8 @@ func TestLeanTagsKeepTracingOut(t *testing.T) {
 		if strings.Contains(deps, "\ngolang.org/x/net/trace\n") {
 			t.Errorf("%s with -tags %s links golang.org/x/net/trace", c.goos, c.tags)
 		}
-		if !strings.Contains(deps, "\ngoogle.golang.org/grpc\n") {
-			t.Logf("%s: gRPC is no longer linked; LEAN's grpcnotrace can go", c.goos)
+		if strings.Contains(deps, "\ngoogle.golang.org/grpc\n") {
+			t.Errorf("%s with -tags %s links gRPC", c.goos, c.tags)
 		}
 	}
 }
@@ -127,17 +98,17 @@ func TestNothingKeepsEveryMethod(t *testing.T) {
 	}
 	t.Run("cli-windows", func(t *testing.T) {
 		t.Parallel()
-		noReflectMethod(t, "", "windows", "nogui,grpcnotrace")
+		noReflectMethod(t, "", "windows", "nogui")
 	})
 	modfile := leanModfile(t)
 	t.Run("app-windows", func(t *testing.T) {
 		t.Parallel()
-		noReflectMethod(t, modfile, "windows", "production,grpcnotrace")
+		noReflectMethod(t, modfile, "windows", "production")
 	})
 	if runtime.GOOS == "darwin" {
 		t.Run("app-darwin", func(t *testing.T) {
 			t.Parallel()
-			noReflectMethod(t, modfile, "darwin", "production,grpcnotrace")
+			noReflectMethod(t, modfile, "darwin", "production")
 		})
 	}
 }

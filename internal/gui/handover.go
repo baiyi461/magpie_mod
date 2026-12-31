@@ -20,16 +20,10 @@ import (
 	"github.com/yetone/magpie/internal/update"
 )
 
-// A restart to update on a Mac or Linux hands the gateway to the new
-// version rather than ending it (xuanwo on X): the new magpie is started
-// while this one runs, takes the socket the gateway listens on
-// (internal/handoff) and serves the next requests on it, while this one
-// stops accepting, finishes the requests it has, and quits. Nothing an
-// agent sends is refused or cut short on the way, so the restart waits
-// only for what can't go on in another process: the turns of Claude Code
-// run through the subscription bridge (restartBusy). Windows can't hand a
-// socket over this way and `magpie web` re-executes in place; both still
-// wait for the gateway to be idle (#577).
+// A restart on a Mac or Linux can pass the gateway's listening socket
+// (internal/handoff) to the next process. The old process stops accepting,
+// drains requests already in flight, and quits. Windows cannot hand over a
+// socket this way; magpie web re-executes in place.
 //
 // The two never show at once. On a Mac this one lets go of its instance
 // lock for the new one and hides its menu bar icon and windows once the
@@ -57,18 +51,13 @@ var handsOver = func() bool {
 	return served.Load() != nil
 }
 
-// restartBusy is what a restart now would cut short: the gateway's Busy,
-// or, when the restart hands it over, the bridge's turns alone (counted
-// as Requests, their end as Last), with the turns parked on tools.
-func restartBusy() gateway.Busy { return blocking(gatewayBusy(), handsOver()) }
-
-// blocking is the part of b a restart cuts short; handover, it hands the
-// gateway over.
-func blocking(b gateway.Busy, handover bool) gateway.Busy {
-	if !handover {
-		return b
+// gatewayBusy is what the gateway this process serves has in flight;
+// nothing when another magpie serves it, which a restart here leaves be.
+var gatewayBusy = func() gateway.Busy {
+	if gw := served.Load(); gw != nil {
+		return gw.Busy()
 	}
-	return gateway.Busy{Requests: b.Bridge, Tools: b.Tools, Last: b.BridgeLast}
+	return gateway.Busy{}
 }
 
 // pending is the handover under way, nil while none is.
@@ -305,7 +294,7 @@ func (ho *handover) fail(err error) bool {
 	if ferr := ho.fallback(); ferr != nil {
 		// nothing will start the new version: this one stays up
 		log.Println("update: the new version couldn't be started, this one runs on:", ferr)
-		notRestarted(ferr)
+		unmarkQuietRestart()
 		return false
 	}
 	restartArranged.Store(true)

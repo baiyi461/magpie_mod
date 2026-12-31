@@ -6,10 +6,20 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/yetone/magpie/internal/uninstall"
 )
+
+type quitCount struct {
+	Windows
+	quits atomic.Int32
+}
+
+func (q *quitCount) Quit()           { q.quits.Add(1) }
+func (q *quitCount) MainShown() bool { return false }
 
 // fakeUninstall puts fakes in for what Settings › Uninstall magpie does,
 // and returns the order they ran in
@@ -65,7 +75,7 @@ func TestUninstallFromTheApp(t *testing.T) {
 	if rec := postTo(mux, "/api/uninstall/finish"); rec.Code != http.StatusNoContent {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
-	eventually(t, "Finish never quit", func() bool { return w.quits.Load() == 1 })
+	eventually2(t, 10*time.Second, "Finish never quit", func() bool { return w.quits.Load() == 1 })
 	if got := *ran; len(got) != 3 || got[2] != "data" {
 		t.Fatalf("ran %v", got)
 	}

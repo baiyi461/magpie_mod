@@ -45,6 +45,7 @@ func permissionDenied(err error) bool {
 // asAdmin runs a script as root after the system's password prompt; tests
 // stand in for it.
 var asAdmin = update.AsAdmin
+var canElevate = update.CanElevate
 
 // mine says whether this user owns a folder; tests stand in for it.
 var mine = appdir.Mine
