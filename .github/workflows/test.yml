@@ -337,34 +337,23 @@ jobs:
           key: ${{ steps.gocache.outputs.key }}${{ github.run_id }}
 
   cli:
-    name: cli (${{ matrix.goos }}/${{ matrix.goarch }}, nogui)
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - goos: linux
-            goarch: amd64
-          - goos: android
-            goarch: arm64
+    name: cli (linux/amd64, android/arm64, nogui)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Build the terminal-only release
+      - name: Build the terminal-only releases
         env:
           CGO_ENABLED: '0'
-        run: make release-cli TARGETS="${{ matrix.goos }}/${{ matrix.goarch }}"
+        run: make release-cli TARGETS="linux/amd64 android/arm64"
       - uses: actions/setup-node@v4
-        if: matrix.goos == 'linux'
         with:
           node-version: 22
       - name: Test the site and installer
-        if: matrix.goos == 'linux'
         run: |
           sh -n site/public/install.sh
           node --test site/*.test.mjs
       - name: GUI logic and guards (no browser)
-        if: matrix.goos == 'linux'
         run: make test-ui

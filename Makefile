@@ -69,7 +69,9 @@ HELPER = CGO_ENABLED=0 go build $$F -trimpath -buildvcs=false -ldflags="-s -w" -
 
 # The ConPTY a Windows release carries for Windows before 11 24H2
 # (internal/conptypair, #5205): Microsoft's, from nuget.org, checked against its pinned hashes and
-# embedded with -tags conptypair.
+# embedded with -tags conptypair. Only Windows targets need it, so
+# release-cli fetches it only when TARGETS names one.
+CONPTY_PAIR = $(if $(filter windows/%,$(TARGETS)),conpty-pair)
 conpty-pair:
 	@go run ./build/conpty
 
@@ -184,19 +186,20 @@ icons:
 		--minimum-deployment-target 11.0 --app-icon AppIcon --output-partial-info-plist build/darwin/actool/partial.plist >/dev/null
 	@mv build/darwin/actool/Assets.car build/darwin/Assets.car && rm -rf build/darwin/actool
 
-release: clean build-release
+release: clean
+	@$(MAKE) --no-print-directory build-release release-cli
 	@mkdir -p dist
 	@cp magpie dist/magpie-$(shell go env GOOS)-$(shell go env GOARCH)
-	@$(MAKE) --no-print-directory release-cli
 
-release-cli: assets-pack conpty-pair
+release-cli: assets-pack $(CONPTY_PAIR)
 	@mkdir -p dist
 	@$(OVERLAY) for t in $(TARGETS); do \
 		os=$${t%/*}; arch=$${t#*/}; ext=""; [ $$os = windows ] && ext=.exe; \
 		echo "  $$os/$$arch (cli)"; \
 		ld=""; [ $$os = android ] && ld="$(ANDROIDLD)"; \
 		ht=""; if [ $$os = darwin ] || [ $$os = linux ]; then GOOS=$$os GOARCH=$$arch $(HELPER) || exit 1; ht=packedhelper; fi; \
-		CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build $$F -tags "nogui packedassets conptypair $$ht" -trimpath -ldflags="$(LDFLAGS) $$ld" -o dist/magpie-cli-$$os-$$arch$$ext . || exit 1; \
+		ct=""; if [ $$os = windows ]; then ct=conptypair; fi; \
+		CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build $$F -tags "nogui packedassets $$ct $$ht" -trimpath -ldflags="$(LDFLAGS) $$ld" -o dist/magpie-cli-$$os-$$arch$$ext . || exit 1; \
 	done
 
 # The desktop app for Windows: the system WebView2 needs no cgo, so both

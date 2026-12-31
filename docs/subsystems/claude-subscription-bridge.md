@@ -1099,10 +1099,10 @@ In order: a `conpty` folder beside magpie.exe holding `conpty.dll` and
 (`internal/conptypair`): Microsoft.Windows.Console.ConPTY
 1.25.260930003 from nuget.org (MIT, both files signed by Microsoft), the
 version 3leg0ocat ran whole on 19044. The release fetches it
-(`go run ./build/conpty`, `make conpty-pair` before `release-cli` and
-`release-windows`), checks the package against the SHA-512 nuget.org
-publishes and each file against its pinned SHA-256, and embeds the pair
-(`-tags conptypair`, about 1.2MB per Windows binary). At run time
+(`go run ./build/conpty`, which `make release-cli` runs for its Windows
+targets and `make release-windows` always does), checks the package against
+the SHA-512 nuget.org publishes and each file against its pinned SHA-256,
+and embeds the pair (`-tags conptypair`, about 1.2MB per Windows binary). At run time
 `conptypair.Ready` writes it to `%LocalAppData%\magpie\conpty\<version>\<arch>`
 (temp file and rename) and checks both files there against their pins
 before `conpty.dll` is loaded; a file that doesn't match is written again.

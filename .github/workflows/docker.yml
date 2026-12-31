@@ -33,6 +33,10 @@ jobs:
     # value changes every one of those layers once.
     env:
       SOURCE_DATE_EPOCH: 0
+      # Passed to both builds: the image's binary is built with the same
+      # version in the smoke test and the push, so the second build reuses
+      # the first one's Go build layer instead of compiling it again.
+      VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || github.sha }}
     steps:
       - uses: actions/checkout@v5
 
@@ -50,6 +54,7 @@ jobs:
           docker build --load \
             --cache-from type=gha,scope=${{ matrix.platform }} \
             --cache-to type=gha,scope=${{ matrix.platform }},mode=max \
+            --build-arg "VERSION=$VERSION" \
             -t magpie-smoke .
 
           docker run -d --name smoke -v smoke-ci:/config -p 13425:3425 magpie-smoke
@@ -82,7 +87,10 @@ jobs:
           echo "$OUT"
           echo "$OUT" | grep -q 'added ci-smoke'
 
+      # The smoke build above already checked the image on a pull request;
+      # only a push needs the digest export.
       - name: Build and push by digest
+        if: github.event_name != 'pull_request'
         id: build
         uses: docker/build-push-action@v7
         with:
@@ -90,9 +98,9 @@ jobs:
           platforms: ${{ matrix.platform }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           provenance: false
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           build-args: |
-            VERSION=${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || github.sha }}
+            VERSION=${{ env.VERSION }}
           outputs: |
             type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,rewrite-timestamp=true
           cache-from: type=gha,scope=${{ matrix.platform }}
