@@ -1472,6 +1472,7 @@ static CALayer *layerFor(NSDictionary *s, CGRect *box, CGFloat scale) {
 		}
 		back.backgroundColor = [NSColor colorWithWhite:.1 alpha:.82].CGColor;
 		back.cornerRadius = 7;
+		if (@available(macOS 10.15, *)) back.cornerCurve = kCACornerCurveContinuous;
 		l.frame = CGRectOffset(l.frame, -p.x, -p.y);
 		[back addSublayer:l];
 		*box = back.frame;

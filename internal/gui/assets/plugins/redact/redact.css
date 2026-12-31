@@ -53,7 +53,7 @@
 /* each logo on the same disc: a logo's own drawing fills its box or not
    (Pi's edge to edge, Codex's a tile of its own), and bare they read as
    three sizes */
-.mo-node .ic { box-sizing: border-box; width: 24px; height: 24px; padding: 5px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.mo-node .ic { box-sizing: border-box; width: 24px; height: 24px; padding: 5px; border-radius: 50%; corner-shape: round; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
 .mo-node .ic > svg { width: 14px; height: 14px; }
 .mo-node:disabled .ic { visibility: hidden; }
 .mo-node:not(:disabled):hover { background: var(--pill); }
@@ -81,7 +81,7 @@
 .msk-checked .mo-node { max-width: 100%; }
 .mo-node .nm { line-height: 16px; }
 .mo-node .ct { line-height: 13px; }
-.msk-hub { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 0 5px var(--card); color: var(--accent); }
+.msk-hub { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; display: flex; align-items: center; justify-content: center; border-radius: 50%; corner-shape: round; background: var(--card); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 0 5px var(--card); color: var(--accent); }
 .msk-hub svg { width: 20px; height: 20px; }
 
 /* the masking off, nothing ever masked: what it would do */
@@ -96,16 +96,16 @@
 .msk-list { margin-top: 14px; }
 .msk-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .msk-live { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); }
-.msk-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--green, var(--accent)); animation: msk-live 2.4s ease-in-out; }
+.msk-live i { width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--green, var(--accent)); animation: msk-live 2.4s ease-in-out; }
 @keyframes msk-live { 50% { opacity: .35; } }
 .msk-facets { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--find-gap) 0 4px; }
-.msk-facet { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--fg-2); font: inherit; font-size: 12px; cursor: default; white-space: nowrap; }
+.msk-facet { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 99px; corner-shape: round; background: var(--card); color: var(--fg-2); font: inherit; font-size: 12px; cursor: default; white-space: nowrap; }
 .msk-facet:hover { background: var(--pill); }
 .msk-facet[aria-pressed="true"] { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
 .msk-facet b { font-weight: calc(600 + var(--ui-shift, 0)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .msk-facet[aria-pressed="true"] b { color: inherit; }
 .msk-facet .x { color: var(--muted); }
-.msk-fdot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.msk-fdot { width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--muted); }
 .msk-facet.secret .msk-fdot { background: var(--c1); }
 .msk-facet.rule .msk-fdot { background: var(--fg-2); }
 .msk-facet.model .msk-fdot { background: var(--c6); }
@@ -124,10 +124,10 @@
 .msk-route .arrow, .msk-who .arrow { flex: none; color: var(--faint); }
 .msk-model { flex: 1 1 0; min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .msk-kinds { flex: none; display: flex; gap: 4px; }
-.msk-kind { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--line); background: var(--card-2); font-size: 11px; color: var(--fg-2); white-space: nowrap; }
+.msk-kind { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 99px; corner-shape: round; border: 1px solid var(--line); background: var(--card-2); font-size: 11px; color: var(--fg-2); white-space: nowrap; }
 .msk-kind b { font-weight: calc(600 + var(--ui-shift, 0)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .msk-kind.more { color: var(--muted); }
-.msk-held, .msk-what { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 99px; font-size: 11px; white-space: nowrap; }
+.msk-held, .msk-what { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 99px; corner-shape: round; font-size: 11px; white-space: nowrap; }
 .msk-held { color: var(--red); background: var(--red-soft); }
 .msk-what { color: var(--muted); background: var(--pill); }
 .msk-n { flex: none; min-width: 22px; text-align: right; font-weight: calc(600 + var(--ui-shift, 0)); font-variant-numeric: tabular-nums; }
@@ -198,7 +198,7 @@ body.window .msk-onebar::before { inset: -6px calc(var(--bar, 0px) - 16px) -6px 
 /* the line runs from the step before's number to this one's, 6px clear of
    each: the columns are as wide as this one, 10px apart, numbers 20px */
 .msk-steps li + li::before { content: ""; position: absolute; left: calc(16px - 100%); top: 10px; width: calc(100% - 22px); height: 1px; background: var(--line-2); }
-.msk-sdot { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: calc(600 + var(--ui-shift, 0)); font-variant-numeric: tabular-nums; }
+.msk-sdot { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; corner-shape: round; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: calc(600 + var(--ui-shift, 0)); font-variant-numeric: tabular-nums; }
 .msk-steps li.held .msk-sdot { background: var(--red-soft); color: var(--red); }
 .msk-steps li.none .msk-sdot { background: var(--pill); color: var(--muted); }
 .msk-st { margin-top: 6px; font-size: 12.5px; font-weight: calc(600 + var(--ui-shift, 0)); color: var(--fg); }
@@ -320,7 +320,7 @@ body.window .msk-onebar::before { inset: -6px calc(var(--bar, 0px) - 16px) -6px 
 .xq-stage { position: absolute; left: 0; top: 0; width: 1000px; height: 420px; transform-origin: 0 0; contain: layout; }
 .xq-mv { will-change: transform, opacity; }
 .xq-lane { position: absolute; top: 6px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: calc(600 + var(--ui-shift, 0)); letter-spacing: .02em; color: var(--muted); }
-.xq-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.xq-dot { width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--green); }
 .xq-dot.far { background: var(--faint); }
 .xq-divider { position: absolute; left: 784px; top: 6px; bottom: 6px; width: 0; border-left: 1px dashed var(--line); }
 .xq-divider span { position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%) rotate(-90deg); padding: 2px 8px; border-radius: 6px; background: var(--card); font-size: 10.5px; white-space: nowrap; color: var(--faint); }
@@ -345,7 +345,7 @@ body.window .msk-onebar::before { inset: -6px calc(var(--bar, 0px) - 16px) -6px 
 .xq-lempty { position: absolute; left: 11px; right: 11px; top: 68px; text-align: center; font-size: 11px; color: var(--faint); }
 .xq-stage [data-k="browser"] { left: 16px; top: 282px; width: 220px; height: 130px; }
 .xq-bbar { display: flex; align-items: center; gap: 5px; padding: 7px 10px; border-bottom: 1px solid var(--line-2); }
-.xq-bbar i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.xq-bbar i { width: 7px; height: 7px; border-radius: 50%; corner-shape: round; background: var(--line); }
 .xq-url { flex: 1; height: 18px; margin-left: 6px; padding: 0 7px; display: flex; align-items: center; gap: 5px; border-radius: 6px; background: var(--pill); font-size: 10.5px; color: var(--muted); }
 .xq-bform { padding: 7px 12px; }
 .xq-field { height: 22px; margin-bottom: 5px; padding: 0 7px; display: flex; align-items: center; overflow: hidden; white-space: nowrap; border: 1px solid var(--line); border-radius: 7px; background: var(--card-2); font-family: var(--code-font, var(--code)); font-size: 11px; color: var(--fg); }
@@ -353,7 +353,7 @@ body.window .msk-onebar::before { inset: -6px calc(var(--bar, 0px) - 16px) -6px 
 .xq-field.on { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
 .xq-bbtn { height: 22px; margin-top: 4px; display: grid; place-items: center; border-radius: 7px; background: var(--accent); font-size: 11px; font-weight: calc(600 + var(--ui-shift, 0)); color: var(--accent-fg); }
 .xq-bok { position: absolute; inset: 32px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; background: var(--card); font-size: 12px; font-weight: calc(600 + var(--ui-shift, 0)); text-align: center; opacity: 0; }
-.xq-chk { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
+.xq-chk { width: 30px; height: 30px; border-radius: 50%; corner-shape: round; display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
 .xq-her { position: absolute; left: 290px; top: 16px; width: 440px; height: 293.33px; pointer-events: none; }
 .xq-her video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: fill; -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.6%, #000 98.4%, transparent), linear-gradient(transparent, #000 4%, #000 98.4%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
 .xq-paper { position: absolute; left: 360px; top: 274px; width: 300px; height: 118px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--xq-paper); box-shadow: var(--xq-shadow); transform-origin: 50% 50%; visibility: hidden; }
@@ -386,20 +386,20 @@ body.window .msk-onebar::before { inset: -6px calc(var(--bar, 0px) - 16px) -6px 
 .xq-ind { padding-left: 8px; }
 .xq-pcode .xq-pillc { margin: 0 0 0 8px; }
 .xq-think { display: flex; gap: 4px; padding: 4px 0; }
-.xq-think i { width: 5px; height: 5px; border-radius: 50%; background: var(--faint); }
+.xq-think i { width: 5px; height: 5px; border-radius: 50%; corner-shape: round; background: var(--faint); }
 .xq-pnote { margin: 8px 11px 0; display: flex; align-items: flex-start; gap: 6px; font-size: 10.5px; line-height: 1.4; color: var(--muted); opacity: 0; }
 .xq-pnote svg { flex: none; margin-top: 1px; color: var(--green); }
 /* the shadow is drawn in the svg: a filter on a moving layer is redrawn every frame */
 .xq-env { position: absolute; left: 0; top: 0; width: 82px; height: 58px; margin: -27px 0 0 -41px; overflow: visible; opacity: 0; }
 .xq-flyer { position: absolute; left: 0; top: 0; opacity: 0; }
 .xq-flyer .xq-code { box-shadow: var(--xq-shadow); }
-.xq-trail { position: absolute; left: 0; top: 0; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; opacity: 0; }
+.xq-trail { position: absolute; left: 0; top: 0; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; corner-shape: round; opacity: 0; }
 .xq-foot { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-2); }
 .xq-cap-t { font-size: 13px; font-weight: calc(600 + var(--ui-shift, 0)); }
 .xq-cap-t .n { margin-right: 6px; font-weight: calc(500 + var(--ui-shift, 0)); font-variant-numeric: tabular-nums; color: var(--muted); }
 .xq-cap-b { min-height: 18px; margin-top: 1px; font-size: 12px; color: var(--fg-2); }
 .xq-ctrl { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-.xq-play { all: unset; user-select: none; -webkit-user-select: none; flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--pill); color: var(--fg); cursor: pointer; }
+.xq-play { all: unset; user-select: none; -webkit-user-select: none; flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; corner-shape: round; background: var(--pill); color: var(--fg); cursor: pointer; }
 .xq-play:hover { background: var(--pill-hover); }
 .xq-play:focus-visible, .xq-steps button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .xq-scrub { flex: 1; min-width: 60px; accent-color: var(--accent); }

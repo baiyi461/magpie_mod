@@ -31,6 +31,8 @@
 }
 :root[data-theme="light"] body.panel { --bg: #f2f2f5; --pill: #ffffff; --pill-line: rgba(0, 0, 0, .12); }
 * { box-sizing: border-box; }
+/* The glass outline and the microphone rings match their native geometry. */
+.say { corner-shape: superellipse(1.25); }
 [hidden] { display: none !important; }
 html { background: transparent; }
 body {
@@ -121,7 +123,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* beside what is said, or under it where a language needs the room */
 .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-left: auto; }
 #left { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.act { flex: none; height: 28px; padding: 0 12px; border-radius: 14px; background: color-mix(in srgb, var(--fg) 10%, transparent); font-weight: calc(500 + var(--ui-shift, 0)); white-space: nowrap; transition: background-color .15s ease, opacity .15s ease, transform .12s cubic-bezier(.23, 1, .32, 1); }
+.act { flex: none; height: 28px; padding: 0 12px; border-radius: 14px; corner-shape: round; background: color-mix(in srgb, var(--fg) 10%, transparent); font-weight: calc(500 + var(--ui-shift, 0)); white-space: nowrap; transition: background-color .15s ease, opacity .15s ease, transform .12s cubic-bezier(.23, 1, .32, 1); }
 /* the one that goes on */
 .act.main { background: var(--fg); color: var(--bg); }
 @media (hover: hover) and (pointer: fine) {

@@ -50,8 +50,8 @@ i.dot.free { background: var(--k-free); box-shadow: inset 0 0 0 1px color-mix(in
 .ctx-sep { flex: none; color: var(--faint); }
 :where(.ctx-card.max420) :is(.ctx-who-n, .ctx-sep) { display: none; }
 .ctx-model { min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; white-space: nowrap; font-family: var(--code-font, var(--code)); font-size: 11px; color: var(--muted); }
-.ctx-state { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11px; font-weight: calc(500 + var(--ui-shift, 0)); background: var(--pill); color: var(--fg-2); }
-.ctx-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+.ctx-state { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 20px; padding: 0 8px; border-radius: 10px; corner-shape: round; font-size: 11px; font-weight: calc(500 + var(--ui-shift, 0)); background: var(--pill); color: var(--fg-2); }
+.ctx-state i { width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--faint); }
 .ctx-state.counted i { background: var(--green); }
 .ctx-state.live { background: var(--green-soft); color: var(--green); }
 .ctx-state.live i { background: var(--green); animation: ctx-pulse 1.4s ease-in-out infinite; }
@@ -73,7 +73,7 @@ i.dot.free { background: var(--k-free); box-shadow: inset 0 0 0 1px color-mix(in
 .ctx-big b { font-size: 28px; line-height: 1.1; font-weight: calc(600 + var(--ui-shift, 0)); letter-spacing: -.02em; color: var(--fg); }
 .ctx-sub { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: var(--line-clip, hidden); min-width: 0; text-overflow: ellipsis; }
 :root[lang="zh"] .ctx-sub, :root[lang="ja"] .ctx-sub { letter-spacing: .02em; }
-.ctx-health { height: 17px; display: inline-flex; align-items: center; padding: 0 7px; border-radius: 9px; font-size: 10px; letter-spacing: .03em; }
+.ctx-health { height: 17px; display: inline-flex; align-items: center; padding: 0 7px; border-radius: 9px; corner-shape: round; font-size: 10px; letter-spacing: .03em; }
 .ctx-health.ok { background: var(--green-soft); color: var(--green); }
 .ctx-health.warn { background: var(--amber-soft); color: var(--amber); }
 .ctx-health.bad { background: var(--red-soft); color: var(--red); }
@@ -151,7 +151,7 @@ i.dot.free { background: var(--k-free); box-shadow: inset 0 0 0 1px color-mix(in
 .ctx-session .ctx-spark { flex: 1; height: 34px; }
 .ctx-spark { position: relative; display: block; width: 100%; }
 .ctx-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.ctx-spark .at { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--card); border: 1.6px solid var(--k-chat); box-sizing: border-box; pointer-events: none; }
+.ctx-spark .at { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; corner-shape: round; background: var(--card); border: 1.6px solid var(--k-chat); box-sizing: border-box; pointer-events: none; }
 .ctx-spark .win { stroke: var(--line); stroke-dasharray: 3 3; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ctx-spark .area { fill: color-mix(in srgb, var(--k-chat) 14%, transparent); }
 .ctx-spark .line { fill: none; stroke: var(--k-chat); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -227,8 +227,8 @@ i.dot.free { background: var(--k-free); box-shadow: inset 0 0 0 1px color-mix(in
 .ctx-score .v { color: var(--muted); font-size: 10.5px; }
 .ctx-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .ctx-tags:empty { display: none; }
-.ctx-chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 11.5px; font-weight: calc(500 + var(--ui-shift, 0)); background: var(--pill); color: var(--fg-2); cursor: default; }
-.ctx-chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--c7); }
+.ctx-chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 11px; corner-shape: round; font-size: 11.5px; font-weight: calc(500 + var(--ui-shift, 0)); background: var(--pill); color: var(--fg-2); cursor: default; }
+.ctx-chip i { width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--c7); }
 .ctx-chip.good { background: var(--green-soft); color: var(--green); }
 .ctx-chip.good i { background: var(--green); }
 .ctx-chip.warn { background: var(--amber-soft); color: var(--amber); }
@@ -321,7 +321,7 @@ i.dot.free { background: var(--k-free); box-shadow: inset 0 0 0 1px color-mix(in
 @keyframes ctx-draw { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
 @keyframes ctx-pop { from { opacity: 0; transform: scale(.4); } }
 .ctx-tc-dot { animation: ctx-pop .35s .8s var(--ease, ease) backwards; }
-.ctx-tc-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 2px solid var(--card); box-sizing: border-box; }
+.ctx-tc-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; corner-shape: round; border: 2px solid var(--card); box-sizing: border-box; }
 .ctx-tc-dot.now { background: var(--red); box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 22%, transparent); width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
 .ctx-tc-dot.worst { background: color-mix(in srgb, var(--red) 55%, var(--card)); }
 .ctx-tc-dot.best { background: var(--green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 22%, transparent), 0 0 14px color-mix(in srgb, var(--green) 60%, transparent); width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }

@@ -59,14 +59,14 @@ body:not(.side-nav) :is(#view-library, #view-plugins) { scroll-padding-top: calc
 .lib-body.enter { animation: content-in .22s var(--ease); }
 .lib-tag { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; color: var(--fg-2); background: var(--pill); white-space: nowrap; }
 .lib-tag.warn { color: var(--amber); background: var(--amber-soft); }
-.lib-tag.warn::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.lib-tag.warn::before { content: ""; width: 5px; height: 5px; border-radius: 50%; corner-shape: round; background: currentColor; }
 
 /* the switch */
-.lib-switch { flex: none; position: relative; width: 32px; height: 19px; border-radius: 10px; background: var(--line); transition: background .2s var(--ease); }
+.lib-switch { flex: none; position: relative; width: 32px; height: 19px; border-radius: 999px; corner-shape: round; background: var(--line); transition: background .2s var(--ease); }
 /* an empty line of text at the switch's middle: its baseline is a text
    line's, so a form row's name sits level with it (form-align.test.cjs) */
 .lib-switch::before { content: "\200b"; font-size: 12px; line-height: 19px; }
-.lib-switch i { position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .22s var(--ease); }
+.lib-switch i { position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; corner-shape: round; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .22s var(--ease); }
 .lib-switch.on { background: var(--mark); }
 .lib-switch.on i { transform: translateX(13px); background: var(--card); }
 :root[data-theme="dark"] .lib-switch.on i { background: var(--bg); }
@@ -105,7 +105,7 @@ body:not(.side-nav) :is(#view-library, #view-plugins) { scroll-padding-top: calc
 .lib-scanhead { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 11.5px; }
 .lib-scankind { flex: none; display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
 .lib-scanitem.warn .lib-scankind { color: var(--amber); }
-.lib-scanitem.warn .lib-scankind::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.lib-scanitem.warn .lib-scankind::before { content: ""; width: 5px; height: 5px; border-radius: 50%; corner-shape: round; background: currentColor; }
 .lib-scanat { min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; white-space: nowrap; font: var(--code-style, normal) var(--code-weight, 400) 11px var(--code-font, var(--code)); color: var(--muted); background: none; border: 0; padding: 0; text-align: start; }
 button.lib-scanat { cursor: pointer; transition: color .15s ease; }
 @media (hover: hover) and (pointer: fine) { button.lib-scanat:hover { color: var(--fg); text-decoration: underline; } }

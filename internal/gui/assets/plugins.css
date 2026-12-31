@@ -13,7 +13,7 @@
 .pm-fact .lib-switch.pm-auto:disabled { opacity: .6; cursor: default; }
 .pm-fact .v.pm-looked { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
 .pm-looked .pm-recheck { display: inline-flex; align-items: center; gap: 5px; margin: -2px -7px -2px -2px; padding: 1px 7px; font-size: 11.5px; }
-.pm-looked .pm-recheck .spin { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+.pm-looked .pm-recheck .spin { width: 9px; height: 9px; border-radius: 50%; corner-shape: round; border: 1.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
 .pm-find {
   display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; width: min(280px, 46%);
   border-radius: 8px; background: var(--pill); color: var(--muted);
@@ -133,7 +133,7 @@ body #view-plugins.pm-hold { scroll-padding-top: calc(var(--pm-pt, 0px) + var(--
 .pm-check:not([aria-disabled="true"]):hover { background: var(--pill); }
 .pm-check:not([aria-disabled="true"]):active { transform: scale(.97); }
 .pm-check[aria-disabled="true"] { color: var(--muted); cursor: default; }
-.pm-check .spin { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+.pm-check .spin { flex: none; width: 9px; height: 9px; border-radius: 50%; corner-shape: round; border: 1.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
 .pm-sechead .pm-n { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .pm-sechead .grow { flex: 1; }
 .pm-more { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px; border: 0; border-radius: 5px; background: none; font: inherit; font-size: 11.5px; color: var(--accent); cursor: pointer; }
@@ -229,15 +229,15 @@ button.pm-chip:disabled { cursor: default; opacity: .6; }
 .pm-tools > .copy { flex: none; width: 20px; height: 20px; }
 .pm-chip.bad { background: var(--red-soft); color: var(--red); }
 .pm-chip.moved { gap: 4px; background: var(--accent-soft); color: var(--accent); }
-.pm-chip.moved .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.pm-chip.moved .dot { width: 5px; height: 5px; border-radius: 50%; corner-shape: round; background: currentColor; }
 .pm-row .sub.ask { color: var(--fg); }
 /* unofficial: a hairline and a small amber dot, quiet beside the rest
    of the line (yetone: 这些配色有点丑，一点都不优雅精致) */
 .pm-chip.warn { gap: 5px; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--fg-2); font-weight: calc(400 + var(--ui-shift, 0)); }
-.pm-chip.warn .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); flex: none; }
+.pm-chip.warn .dot { width: 5px; height: 5px; border-radius: 50%; corner-shape: round; background: var(--amber); flex: none; }
 /* a provider two installed plugins sign in to: a line that wraps, never clipped */
 .pm-row .sub.pm-clash { display: block; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
-.pm-clash .dot { display: inline-block; width: 6px; height: 6px; margin: 0 5px 1px 0; border-radius: 50%; background: var(--faint); vertical-align: middle; }
+.pm-clash .dot { display: inline-block; width: 6px; height: 6px; margin: 0 5px 1px 0; border-radius: 50%; corner-shape: round; background: var(--faint); vertical-align: middle; }
 .pm-row .sub.pm-clash.warn { color: var(--amber); }
 .pm-clash.warn .dot { background: currentColor; }
 /* what a plugin is reads as the line's other facts do (stars, version):
@@ -281,7 +281,7 @@ button.pm-chip:disabled { cursor: default; opacity: .6; }
 .pm-act.done:hover:not(:disabled) { background: var(--green-soft); color: var(--green); }
 .pm-act.busy { color: var(--muted); font-weight: calc(500 + var(--ui-shift, 0)); }
 .pm-act:disabled:not(.busy):not(.done) { opacity: .55; }
-.pm-act .spin { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+.pm-act .spin { width: 10px; height: 10px; border-radius: 50%; corner-shape: round; border: 1.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
 
 /* loading: cards laid out as a card is, in soft bars a light passes
    over, one card a beat after the one before it */
@@ -309,7 +309,7 @@ button.pm-chip:disabled { cursor: default; opacity: .6; }
 /* the GitHub section looking: three dots breathing in turn, and the word */
 .pm-ghlook { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; font-size: 11px; color: var(--faint); animation: pm-fade .26s var(--ease) both .08s; }
 .pm-ghlook .dots { display: inline-flex; gap: 3px; }
-.pm-ghlook .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); opacity: .25; animation: pm-breathe 1.2s ease-in-out infinite; }
+.pm-ghlook .dots i { width: 4px; height: 4px; border-radius: 50%; corner-shape: round; background: var(--accent); opacity: .25; animation: pm-breathe 1.2s ease-in-out infinite; }
 .pm-ghlook .dots i:nth-child(2) { animation-delay: .16s; }
 .pm-ghlook .dots i:nth-child(3) { animation-delay: .32s; }
 @keyframes pm-breathe { 0%, 70%, 100% { opacity: .25; transform: none; } 35% { opacity: .9; transform: translateY(-1.5px); } }
@@ -378,13 +378,13 @@ body.window .pm-manual { --bleed-l: 16px; }
 /* the plugins with an update, above the list: the sidebar's dot, named */
 .pm-updates { position: relative; display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 9px 10px 9px 12px; border-radius: 10px; background: var(--accent-soft); font-size: 12px; line-height: 1.35; }
 .pm-updates .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.pm-updates .pm-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.pm-updates .pm-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--accent); }
 .pm-updates .pm-up { flex: none; }
 /* 30-day idle provider plugins banner: quiet monochrome surface, hairline border */
 .pm-idle { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; padding: 9px 10px 9px 12px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--line-2); font-size: 12px; line-height: 1.35; }
 .pm-idle-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
 .pm-idle-top .grow { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; color: var(--fg-2); }
-.pm-idle .pm-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.pm-idle .pm-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--muted); }
 .pm-idle-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .pm-idle .pm-act.danger { color: var(--red); }
 .pm-idle .pm-idle-keep { margin-inline-end: 10px; }
@@ -415,7 +415,7 @@ body.window .pm-manual { --bleed-l: 16px; }
 .pm-row .sub.bad.whole { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .pm-row .sub .sep { color: var(--faint); }
 .pm-sub { display: inline-flex; align-items: center; gap: 5px; }
-.pm-sub .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+.pm-sub .dot { width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--faint); }
 .pm-sub.in .dot { background: var(--green); }
 .pm-opts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .pm-opts textarea {

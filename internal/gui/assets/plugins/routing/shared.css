@@ -15,7 +15,7 @@
 @media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {  body.web .rt-cond { height: auto; min-height: 44px; }
 }
 .rt-cond {
-  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; corner-shape: round;
   border: 1px dashed var(--line); background: transparent; color: var(--muted);
   font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; max-width: 100%;
   transition: color .15s, border-color .15s, background .15s;
@@ -111,7 +111,7 @@ button.rt-cond:focus-visible { border-style: solid; border-color: var(--accent);
 /* the sidebar's: a small round one on the card's corner, over neither of
    its rows, so the fold's chevron and the figures keep their room in any
    language (the side foot's padding holds what is past the card) */
-.sv-sidebox > .icon.sv-x { top: -7px; right: -8px; width: 18px; height: 18px; border-radius: 50%; color: var(--muted); background: var(--card); box-shadow: 0 0 0 .5px var(--line-2), 0 1px 2px rgba(0, 0, 0, .08); }
+.sv-sidebox > .icon.sv-x { top: -7px; right: -8px; width: 18px; height: 18px; border-radius: 50%; corner-shape: round; color: var(--muted); background: var(--card); box-shadow: 0 0 0 .5px var(--line-2), 0 1px 2px rgba(0, 0, 0, .08); }
 .sv-sidebox > .icon.sv-x svg { width: 10px; height: 10px; }
 .sv-stripbox > .icon.sv-x { top: 7px; right: 4px; }
 .sv-stripbox > .sv-strip > svg { transition: opacity .15s ease; }

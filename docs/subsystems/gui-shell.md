@@ -95,6 +95,28 @@ versions its stylesheet reads. Only the latest call may replace `lookCSS`,
 update the app's marks or tint the panel; an older response arriving later
 is discarded (#8673, `appearance-look.test.cjs`).
 
+### Smooth corners throughout the app
+
+[`app.css`](../../internal/gui/assets/app.css) uses two native
+`corner-shape` curves inspired by [G2Corners](https://github.com/KessokuBando/G2Corners):
+`superellipse(1.25)` for compact controls and `superellipse(1.5)` for
+cards, menus and dialogs. The first keeps the curve of small buttons
+legible; the second gives larger surfaces a longer transition from the
+straight edges. These are browser approximations, not the Android
+module's three-segment path. `border-radius` still sizes each corner,
+keeps zero radii square, and supplies the fallback for older webviews.
+
+The switch track and its thumb, full-height pills, rings, and round masks
+explicitly use `round`. A capsule needs semicircular caps around the thumb,
+not the elongated shoulder of a card. Routing's source, gateway and
+destination share a radius; the active stroke and gateway fill indicate
+state without stacking a ring outside the gateway border. Standalone
+screens use the same compact/surface distinction. Skydive's custom glass
+outline and OS window frames keep their geometry; the macOS tray backing
+and annotation text backing retain their native continuous layer curve.
+`smooth-surfaces.test.cjs` checks the two strengths, routing outlines and
+the switch from the Agent list without needing a gateway.
+
 ### Download source field keeps its row in place
 
 `renderUpdateMirror` in [`updatesource.js`](../../internal/gui/assets/updatesource.js)

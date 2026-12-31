@@ -470,7 +470,7 @@ st.textContent = `
 .uf-words b { font-size: 13px; line-height: 1.38; font-weight: calc(600 + var(--ui-shift, 0)); color: var(--fg); }
 .uf-say { font-size: 11.5px; line-height: 1.45; color: var(--muted); }
 .uf-why { display: flex; align-items: flex-start; gap: 6px; margin-top: 3px; font-size: 11.5px; line-height: 1.4; font-weight: calc(500 + var(--ui-shift, 0)); color: var(--green); }
-.uf-why::before { content: ""; flex: none; width: 5px; height: 5px; margin-top: 5.5px; border-radius: 50%; background: currentColor; }
+.uf-why::before { content: ""; flex: none; width: 5px; height: 5px; margin-top: 5.5px; border-radius: 50%; corner-shape: round; background: currentColor; }
 @media (hover: hover) and (pointer: fine) {
   .uf-goal:hover { background: var(--pill); }
   .uf-goal:hover .uf-tick { box-shadow: inset 0 0 0 1px var(--muted); }

@@ -251,7 +251,7 @@ body.window .row.sm-sub-row { min-height: 42px; padding-left: calc(14px + var(--
 .sm-consent-words > .sm-consent-title + .sm-consent-sub { margin-top: -4px; }
 .sm-consent-sub, .sm-consent-none { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .sm-consent-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.sm-consent-row { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 26px; padding: 0 10px 0 8px; border: 1px solid var(--line); border-radius: 999px; }
+.sm-consent-row { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 26px; padding: 0 10px 0 8px; border: 1px solid var(--line); border-radius: 999px; corner-shape: round; }
 .sm-consent-row > svg, .sm-consent-row > img { flex: none; width: 14px; height: 14px; }
 .sm-consent-name { flex: 0 1 auto; min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--fg); }
 /* the first ask reads as a question: its words, its agents across the
@@ -294,7 +294,7 @@ body.window .row.sm-sub-row { min-height: 42px; padding-left: calc(14px + var(--
 .sm-sp-chart { position: relative; height: 72px; }
 .sm-sp-chart .sm-curve { width: 100%; }
 .sm-sp-gap { position: absolute; bottom: 8px; font-size: 10.5px; color: var(--muted); white-space: nowrap; pointer-events: none; }
-.sm-sp-dot { position: absolute; right: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--card); }
+.sm-sp-dot { position: absolute; right: -4px; width: 7px; height: 7px; border-radius: 50%; corner-shape: round; background: var(--accent); box-shadow: 0 0 0 2px var(--card); }
 .sm-sp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 10px; border-top: 1px solid var(--line-2); }
 .sm-sp-stats > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .sm-sp-k { font-size: 11px; color: var(--muted); }

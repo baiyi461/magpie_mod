@@ -1,7 +1,7 @@
 /* Routing, live: the Gateway view's stage for what routing does with each
    request (client.js). The same stage as the site's Model Routing, only
    played by the gateway's own trace. */
-.rt { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 12px; margin: 0 0 18px; }
+.rt { background: var(--card); border: 1px solid var(--line); border-radius: 16px; corner-shape: var(--corner-surface); padding: 14px 16px 12px; margin: 0 0 18px; }
 .rt-top { display: flex; flex-direction: column; gap: 3px; }
 .rt-toprow { display: flex; align-items: flex-start; gap: 8px; }
 .rt-what { font-size: 13px; color: var(--muted); flex: 1; min-width: 0; }
@@ -100,12 +100,19 @@
 @keyframes rtcome { from { transform: translate(-6px, -10px) scale(.85); opacity: 0; } }
 .rt-srcs { position: relative; z-index: 1; min-width: 0; display: grid; gap: 10px; }
 .rt-srcs.many .rt-node { padding: 8px 8px 7px; }
-.rt-src b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 6px 1px 0; border-radius: 50%; background: var(--agent); vertical-align: middle; }
+.rt-src b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 6px 1px 0; border-radius: 50%; corner-shape: round; background: var(--agent); vertical-align: middle; }
 /* one agent on the stage alone: its colour tells it from no other, so
    it isn't marked (cxzlw on Discord: a lone green dot by its name) */
 .rt-srcs:not(.many) .rt-src b::before { content: none; }
 .rt-srcs.many .rt-node .rt-ic .ic, .rt-srcs.many .rt-node .rt-ic .ic img, .rt-srcs.many .rt-node .rt-ic .ic svg { width: 20px; height: 20px; }
-.rt-node { position: relative; z-index: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+/* The source, gateway and destination read as peers, with the same radius
+   even on the much wider destination. Use contrast and fill for emphasis,
+   not a second outline around the gateway. */
+@supports (color: color-mix(in srgb, black, white)) {
+  .rt, .rt-stage, .rt-gf-stage, .rt-days, .rt-group-by { --rt-active-edge: color-mix(in srgb, var(--fg) 50%, var(--line)); }
+}
+.rt-node, .rt-accts li { border-radius: 12px; }
+.rt-node { position: relative; z-index: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px 10px; background: var(--card); border: 1px solid var(--line); text-align: center; }
 .rt-node .rt-ic .ic, .rt-node .rt-bird { width: 26px; height: 26px; margin-bottom: 3px; }
 .rt-node .rt-ic .ic img, .rt-node .rt-ic .ic svg { width: 26px; height: 26px; }
 .rt-node b { font-size: 13px; font-weight: calc(600 + var(--ui-shift, 0)); max-width: 100%; overflow: var(--line-clip, hidden); min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
@@ -120,8 +127,8 @@
 .rt-stage .rt-src small, .rt-stage .rt-src small .m { padding-bottom: 3px; margin-bottom: -3px; }
 .rt-src small .ef:empty { display: none; }
 .rt-src small .ef::before { content: "·"; margin-right: 4px; }
-.rt-hub { border-color: var(--fg); box-shadow: 0 0 0 4px var(--card-2); }
-.rt-hub i { font-style: normal; font-size: 10.5px; font-weight: calc(560 + var(--ui-shift, 0)); margin-top: 5px; padding: 1px 8px; border-radius: 999px; background: var(--fg); color: var(--card); }
+.rt-hub { border-color: var(--rt-active-edge, var(--fg-2)); background: var(--card-2); }
+.rt-hub i { font-style: normal; font-size: 10.5px; font-weight: calc(560 + var(--ui-shift, 0)); margin-top: 5px; padding: 1px 8px; border-radius: 999px; corner-shape: round; background: var(--fg); color: var(--card); }
 .rt-hub.tick, .rt-src.tick { animation: rttick .4s ease-out; }
 @keyframes rttick { 40% { transform: scale(1.04); } }
 /* one column as wide as the list: a row out of sight is as wide as WebKit
@@ -135,7 +142,7 @@
    cut short, never the model, which says what answered (yi_time on
    Discord). It keeps at least min(14em, 40%) of the row, where the name
    and plan are cut first (b below) */
-.rt-accts li { position: relative; display: grid; grid-template-columns: 10px minmax(0, max-content) minmax(min(14em, 40%), 1fr); align-items: center; column-gap: 10px; row-gap: 6px; padding: 9px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; transition: opacity .3s, border-color .3s, transform .5s cubic-bezier(.2, .8, .2, 1); }
+.rt-accts li { position: relative; display: grid; grid-template-columns: 10px minmax(0, max-content) minmax(min(14em, 40%), 1fr); align-items: center; column-gap: 10px; row-gap: 6px; padding: 9px 12px; background: var(--card); border: 1px solid var(--line); font-size: 13px; transition: opacity .3s, border-color .3s, transform .5s cubic-bezier(.2, .8, .2, 1); }
 .rt-accts li { margin-left: calc(var(--depth, 0) * 18px); }
 /* a key off screen is not laid out or painted (#3164): with hundreds of
    keys open, WebKit painted every row again on each frame a magpie flew.
@@ -160,7 +167,7 @@
 .rt-accts li.rt-sub.on { border-style: solid; border-color: var(--fg-2); color: var(--fg); }
 .rt-accts li.rt-sub svg { flex: none; color: var(--fg-2); }
 .rt-accts li.rt-sub code.mdl { min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; white-space: nowrap; }
-.rt-accts li.rt-sub i { margin-left: auto; font-style: normal; font-size: 10.5px; font-weight: calc(560 + var(--ui-shift, 0)); padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); white-space: nowrap; }
+.rt-accts li.rt-sub i { margin-left: auto; font-style: normal; font-size: 10.5px; font-weight: calc(560 + var(--ui-shift, 0)); padding: 1px 8px; border-radius: 999px; corner-shape: round; border: 1px solid var(--line); color: var(--fg-2); white-space: nowrap; }
 /* it folds from its heading (Aiirobyte on Discord): folded, it says what
    it routes to together on a line of its own */
 .rt-accts li.rt-sub { flex-wrap: wrap; row-gap: 4px; cursor: pointer; }
@@ -202,7 +209,7 @@
 .rt-accts li.keyled b > span.who { color: var(--muted); font-weight: calc(450 + var(--ui-shift, 0)); }
 .rt-accts b .ic { display: inline-flex; width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; }
 .rt-accts b .ic img, .rt-accts b .ic svg { width: 16px; height: 16px; }
-.rt-accts b .fb { margin-left: 6px; font-size: 10.5px; font-weight: calc(560 + var(--ui-shift, 0)); padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.rt-accts b .fb { margin-left: 6px; font-size: 10.5px; font-weight: calc(560 + var(--ui-shift, 0)); padding: 0 6px; border-radius: 999px; corner-shape: round; border: 1px solid var(--line); color: var(--muted); }
 .rt-accts b code.mdl, :is(.rt-req, .rt-probe) code, .rt-act code.mdl { font: var(--code-style, normal) calc(500 + var(--code-shift, 0)) 11px/1.5 var(--code-font, var(--code)); font-stretch: var(--code-stretch, 100%); color: var(--fg-2); background: var(--card-2); border-radius: 5px; padding: 0 5px; }
 .rt-accts b code.mdl { margin-left: 7px; font-weight: calc(450 + var(--code-shift, 0)); }
 .rt-accts em { font-style: normal; font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -262,8 +269,8 @@
 :root[data-motion="reduce"] .rt-accts li > .pick { animation-name: rtpick-fade; }
 .rt-accts li.rt-fold.open > .pick { display: none; }
 .rt-accts li.on > .pick { color: var(--fg); }
-.rt-accts .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--muted); }
-.rt-accts li.on { border-color: var(--fg); }
+.rt-accts .dot { width: 8px; height: 8px; border-radius: 50%; corner-shape: round; border: 1.5px solid var(--muted); }
+.rt-accts li.on { border-color: var(--rt-active-edge, var(--fg-2)); }
 .rt-accts li.on em { color: var(--fg); }
 .rt-accts li.on .dot { background: var(--fg); border-color: var(--fg); }
 /* A live dot's pulse: a disk 6px wider all round grows from the dot and
@@ -274,7 +281,7 @@
    is the dot's own colour, so it may lie on top. */
 .rt-accts li.now .dot, .rt-livedot.on, :is(.rt-req, .rt-probe).wait .to i, .ps-dst.wait > i { position: relative; }
 .rt-accts li.now .dot::after, .rt-livedot.on::after, :is(.rt-req, .rt-probe).wait .to i::after, .ps-dst.wait > i::after, .rt-steps li.wait::after {
-  content: ""; position: absolute; inset: 0; border-radius: 50%; background: color-mix(in srgb, var(--fg) 40%, transparent); opacity: 0; pointer-events: none;
+  content: ""; position: absolute; inset: 0; border-radius: 50%; corner-shape: round; background: color-mix(in srgb, var(--fg) 40%, transparent); opacity: 0; pointer-events: none;
   animation: rtlive 1.8s infinite;
 }
 .rt-accts li.now .dot::after { inset: -1.5px; animation-name: rtlive-dot; }
@@ -298,7 +305,7 @@
    14px (12px in the plan), over the circle's place and past it. */
 :is(.rt-accts, .rt-gplan-list) .dot.pin, :is(.rt-accts, .rt-gplan-list) .dot.pinned { position: relative; }
 :is(.rt-accts, .rt-gplan-list) .dot.pin { cursor: pointer; transition: border-color .15s ease, background-color .15s ease, opacity .15s ease; }
-:is(.rt-accts, .rt-gplan-list) .dot.pin::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
+:is(.rt-accts, .rt-gplan-list) .dot.pin::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; corner-shape: round; }
 :is(.rt-accts, .rt-gplan-list) .dot.pin:focus { outline: none; }
 :is(.rt-accts, .rt-gplan-list) .dot.pin:focus-visible::before { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
 .rt-accts li .dot.pinned { border-color: transparent; background: none; }
@@ -383,7 +390,7 @@
 .rt-bodies > .call-archive-err + button.text { margin: 0 12px 10px; }
 .rt-steps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; align-content: start; gap: 5px; counter-reset: rt; max-height: 200px; overflow-y: auto; }
 .rt-steps li { position: relative; padding-left: 20px; font-size: 12.5px; line-height: 1.45; color: var(--fg-2); }
-.rt-steps li::before { content: ""; position: absolute; left: 5px; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.rt-steps li::before { content: ""; position: absolute; left: 5px; top: .5em; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--muted); }
 .rt-steps li.why { color: var(--fg); }
 .rt-steps li.why::before { background: var(--fg); }
 .rt-steps li.aside { color: var(--muted); }
@@ -628,7 +635,7 @@ body.side-nav #view-groups:not(.rt-gfrom) .rt-gback { display: none; }
 .rt-req[aria-pressed="true"] { background: var(--card-2); border-color: var(--line); color: var(--fg); }
 :is(.rt-req, .rt-probe) .at { font-variant-numeric: tabular-nums; color: var(--muted); }
 :is(.rt-req, .rt-probe) .asked { display: flex; align-items: center; gap: 6px; min-width: 0; }
-:is(.rt-req, .rt-probe) .asked i.ag { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--agent); }
+:is(.rt-req, .rt-probe) .asked i.ag { flex: none; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; background: var(--agent); }
 :is(.rt-req, .rt-probe) .asked .ic, :is(.rt-req, .rt-probe) .asked .ic img, :is(.rt-req, .rt-probe) .asked .ic svg { width: 14px; height: 14px; flex: none; }
 :is(.rt-req, .rt-probe) .m, :is(.rt-req, .rt-probe) .to span { overflow: var(--line-clip, hidden); min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
 /* the waiting dot's 6px glow fits inside the clip: 6px on its left,
@@ -646,7 +653,7 @@ body.side-nav #view-groups:not(.rt-gfrom) .rt-gback { display: none; }
   :is(.rt-req, .rt-probe) .to .said .mdl { max-width: calc(100% - 40px); }
 }
 :is(.rt-req, .rt-probe) .to > .ic { width: 14px; height: 14px; }
-:is(.rt-req, .rt-probe) .to i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+:is(.rt-req, .rt-probe) .to i { flex: none; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--green); }
 :is(.rt-req, .rt-probe).moved .to i { background: var(--accent); }
 :is(.rt-req, .rt-probe).bad .to { color: var(--red); }
 :is(.rt-req, .rt-probe).bad .to i { background: var(--red); -webkit-mask: var(--x-mark) center / contain no-repeat; mask: var(--x-mark) center / contain no-repeat; border-radius: 0; transform: scale(1.5); }
@@ -780,7 +787,7 @@ button.rt-session { cursor: pointer; }
   .rt-prov:hover > .rt-off, .rt-prov > .rt-off.open { opacity: 1; }
 }
 .rt-prov > .rt-off:focus-visible { opacity: 1; }
-.rt-prov > span:last-child { margin-left: auto; font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; }
+.rt-prov > span:last-child { margin-left: auto; font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; corner-shape: round; padding: 0 7px; }
 /* a provider's heading and rows, one box (.rt-pgrp); one to a line, a
    line between providers; in columns a gap instead, a line standing over
    a column's top */
@@ -828,7 +835,7 @@ body.panel .rt-found { border-radius: 10px; }
 .rt-act .nm span { color: var(--muted); white-space: nowrap; }
 /* narrow, the plan gives way before the name does */
 .rt-act:not(.rt-keys) .nm span { flex: 0 1000 auto; min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; }
-.rt-act .nm .dot { position: absolute; left: 19px; top: 12px; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+.rt-act .nm .dot { position: absolute; left: 19px; top: 12px; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: color-mix(in srgb, var(--muted) 45%, transparent); }
 .rt-act.on .nm .dot { background: var(--green); }
 .rt-act.rest .nm .dot { background: var(--amber); }
 .rt-act.act .nm .dot { background: var(--red); }
@@ -893,7 +900,7 @@ body.panel .rt-found { border-radius: 10px; }
 .rt-act.rt-keys.open .chev { transform: rotate(180deg); }
 .rt-act.rt-keys:focus { outline: none; }
 .rt-act.rt-keys:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
-.rt-livedot { width: 6px; height: 6px; margin-left: 7px; border-radius: 50%; background: var(--green); --fg: var(--green); }
+.rt-livedot { width: 6px; height: 6px; margin-left: 7px; border-radius: 50%; corner-shape: round; background: var(--green); --fg: var(--green); }
 /* it pulses while a request is under way only (#2827) */
 @media (prefers-reduced-motion: reduce) { .rt-livedot.on::after { animation: none; } }
 /* routing groups, and the providers routing over several of their own */
@@ -954,10 +961,10 @@ body.panel .rt-found { border-radius: 10px; }
 .rt-group .nm code.mdl { font: var(--code-style, normal) calc(500 + var(--code-shift, 0)) 11px/1.5 var(--code-font, var(--code)); font-stretch: var(--code-stretch, 100%); color: var(--fg-2); background: var(--card-2); border-radius: 5px; padding: 0 5px; white-space: nowrap; }
 .rt-group .nm small.auto { font-size: 11px; color: var(--faint); white-space: nowrap; }
 /* the check a group just saved shows by its name (savedMark) */
-.rt-group .nm .rt-gsaved { display: inline-grid; place-items: center; width: 16px; height: 16px; flex: none; border-radius: 50%; background: var(--accent); color: var(--accent-fg); }
+.rt-group .nm .rt-gsaved { display: inline-grid; place-items: center; width: 16px; height: 16px; flex: none; border-radius: 50%; corner-shape: round; background: var(--accent); color: var(--accent-fg); }
 /* Save, while the gateway saves: a small spinner, as iOS's */
 .rt-gedit button.primary.busy { opacity: .75; display: inline-flex; align-items: center; gap: 6px; }
-.rt-gedit button.primary.busy::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1.6px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+.rt-gedit button.primary.busy::before { content: ""; width: 10px; height: 10px; border-radius: 50%; corner-shape: round; border: 1.6px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .rt-gedit button.primary.busy::before { animation-duration: 2s; } }
 /* what a group's card and its editor say can be selected and copied
    (jiabubu on Discord): its name and id, its models, its patterns, what
@@ -1007,11 +1014,11 @@ body.panel .rt-found { border-radius: 10px; }
 .rt-group .mem.pat.none{ color: var(--amber); }
 /* a classifier that failed (#1929): a dot, never a stripe */
 .rt-group .mem.clsfail { color: var(--amber); }
-.rt-group .mem.clsfail .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
+.rt-group .mem.clsfail .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: currentColor; margin-right: 6px; vertical-align: 1px; }
 /* the tags take up to half the row, onto more lines rather than pushing
    Edit and the switch out of it (young02036 on Discord) */
 .rt-group .tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 50%; }
-.rt-group .tag { max-width: 100%; overflow: var(--line-clip, hidden); min-width: 0; text-overflow: ellipsis; font-size: 11px; line-height: 18px; padding: 0 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); white-space: nowrap; }
+.rt-group .tag { max-width: 100%; overflow: var(--line-clip, hidden); min-width: 0; text-overflow: ellipsis; font-size: 11px; line-height: 18px; padding: 0 8px; border-radius: 999px; corner-shape: round; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); white-space: nowrap; }
 .rt-group .tag.bad { color: var(--red); }
 .rt-group .tag.idle { opacity: .55; }
 /* the routing tag is a pop-up button for the group's routings (#3450) */
@@ -1021,9 +1028,9 @@ body.panel .rt-found { border-radius: 10px; }
 .rt-group button.tag.rt-groute:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
 /* a manual group's members on its card: the one picked, marked by a dot */
 .rt-picks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-.rt-pick { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0; height: 22px; padding: 0 8px 0 6px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer; transition: background .12s, color .12s, border-color .12s; }
+.rt-pick { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0; height: 22px; padding: 0 8px 0 6px; border: 1px solid var(--line); border-radius: 999px; corner-shape: round; background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer; transition: background .12s, color .12s, border-color .12s; }
 .rt-pick:hover { color: var(--fg); border-color: var(--muted); background: var(--card); }
-.rt-pick .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--faint); }
+.rt-pick .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; corner-shape: round; box-shadow: inset 0 0 0 1.5px var(--faint); }
 .rt-pick .ic, .rt-pick .ic-stack { width: 13px; height: 13px; flex: none; }
 .rt-pick .n { overflow: var(--line-clip, hidden); min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
 .rt-pick small { color: var(--faint); font-size: 10.5px; white-space: nowrap; }
@@ -1331,7 +1338,7 @@ body:not(.side-nav) #view-groups .rt-gedit > .ehead { top: calc(var(--rt-ghead, 
    stays the same while it is asked, so the Remove beside it stays put */
 .rt-gedit .fbrow .rt-mtest { display: inline-flex; align-items: center; gap: 5px; flex: none; }
 .rt-gedit .fbrow .rt-mtest[aria-busy="true"] { cursor: default; }
-.rt-gedit .fbrow .rt-mtest .tdot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--faint); }
+.rt-gedit .fbrow .rt-mtest .tdot { width: 6px; height: 6px; border-radius: 50%; corner-shape: round; flex: none; background: var(--faint); }
 .rt-gedit .fbrow .rt-mtest .tdot.ok { background: var(--green); }
 .rt-gedit .fbrow .rt-mtest .tdot.queued { background: var(--amber); }
 .rt-gedit .fbrow .rt-mtest .tdot.bad { background: var(--red); -webkit-mask: var(--x-mark) center / contain no-repeat; mask: var(--x-mark) center / contain no-repeat; border-radius: 0; transform: scale(1.5); }
@@ -1359,7 +1366,7 @@ body:not(.side-nav) #view-groups .rt-gedit > .ehead { top: calc(var(--rt-ghead, 
    name on its own row. What takes the pointer is larger than what is drawn */
 .rt-omark {
   position: relative; display: grid; place-items: center; flex: none; box-sizing: border-box; width: 16px; height: 16px; padding: 0;
-  border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer;
+  border-radius: 50%; corner-shape: round; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer;
   transition: color .12s, border-color .12s;
 }
 .rt-omark::after { content: ""; position: absolute; inset: -6px; }
@@ -1436,7 +1443,7 @@ body:not(.side-nav) #view-groups .rt-gedit > .ehead { top: calc(var(--rt-ghead, 
 .rt-c { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .rt-cx {
   position: absolute; top: -5px; right: -5px; z-index: 1; display: grid; place-items: center;
-  width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--line);
+  width: 16px; height: 16px; padding: 0; border-radius: 50%; corner-shape: round; border: 1px solid var(--line);
   background: var(--card); color: var(--muted); cursor: pointer;
   opacity: 0; pointer-events: none; transition: opacity .12s, color .12s;
 }
@@ -1458,13 +1465,13 @@ body:not(.side-nav) #view-groups .rt-gedit > .ehead { top: calc(var(--rt-ghead, 
 .rt-uses.sorting .rt-cx { opacity: 0; pointer-events: none; }
 .rt-uses > .rt-ud.dragging { z-index: 2; transition: none; }
 .rt-uses > .rt-ud.dragging > .rt-model { box-shadow: 0 4px 12px rgba(20, 22, 30, .14), 0 0 0 1px var(--line); }
-.rt-uses > .drag-slot { border-radius: 999px; transition-duration: .15s; }
+.rt-uses > .drag-slot { border-radius: 999px; corner-shape: round; transition-duration: .15s; }
 @media (prefers-reduced-motion: reduce) { .rt-uses.sorting > .rt-ud, .rt-uses > .drag-slot { transition: none; } }
 /* the quiet + that adds a condition (in words while the rule has none),
    and the one that adds the rule's next model */
 .rt-addc, .rt-adduse {
   display: inline-grid; grid-auto-flow: column; place-items: center; gap: 5px;
-  width: 24px; height: 24px; padding: 0; border-radius: 999px; border: 1px solid transparent;
+  width: 24px; height: 24px; padding: 0; border-radius: 999px; corner-shape: round; border: 1px solid transparent;
   background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer;
   transition: color .15s, border-color .15s, background .15s;
 }
@@ -1480,7 +1487,7 @@ body:not(.side-nav) #view-groups .rt-gedit > .ehead { top: calc(var(--rt-ghead, 
 .rt-rule > .rt-rneed { grid-column: 2 / -1; color: var(--amber, var(--muted)); font-size: 11.5px; }
 .rt-rule > .rt-rneed[hidden] { display: none; }
 /* how a part works, under an ⓘ beside it */
-.rt-info { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--muted); cursor: help; outline: none; }
+.rt-info { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; corner-shape: round; color: var(--muted); cursor: help; outline: none; }
 .rt-info:hover, .rt-info:focus-visible { color: var(--fg); }
 .rt-info:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
 .rt-info[hidden] { display: none; }
@@ -1538,7 +1545,7 @@ body:not(.side-nav) #view-groups .rt-gedit > .ehead { top: calc(var(--rt-ghead, 
 .rt-replay { margin: 10px 0 2px; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 10px; display: grid; gap: 6px; }
 .rp-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .rp-tag { font-size: 11px; font-weight: calc(600 + var(--ui-shift, 0)); color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
-.rp-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: rppulse 1.2s ease-in-out infinite; }
+.rp-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; corner-shape: round; background: var(--accent); animation: rppulse 1.2s ease-in-out infinite; }
 @keyframes rppulse { 50% { opacity: .3; } }
 .rp-clock { font-size: 22px; font-weight: calc(650 + var(--ui-shift, 0)); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--fg); }
 .rp-day { font-size: 11px; color: var(--muted); }
@@ -1548,13 +1555,13 @@ body:not(.side-nav) #view-groups .rt-gedit > .ehead { top: calc(var(--rt-ghead, 
 .rp-req { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); min-width: 0; cursor: pointer; }
 .rp-req b { flex: 0 2 auto; min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; white-space: nowrap; color: var(--fg); font-weight: calc(600 + var(--ui-shift, 0)); }
 .rp-req.on .rp-n { color: var(--fg); }
-.rp-req i.ag { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--agent); }
+.rp-req i.ag { flex: none; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; background: var(--agent); }
 .rp-req .rp-to { min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; white-space: nowrap; }
 .rp-req .rp-at { margin-left: auto; flex: none; font-variant-numeric: tabular-nums; color: var(--faint); }
 .rp-n { flex: none; font-variant-numeric: tabular-nums; }
 .rp-wait { font-size: 12px; color: var(--faint); }
 .rp-track { position: relative; height: 16px; cursor: pointer; }
-.rp-track::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; border-radius: 1px; background: var(--line); }
+.rp-track::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; border-radius: 1px; corner-shape: round; background: var(--line); }
 .rp-mark { position: absolute; top: 4px; width: 3px; height: 8px; margin-left: -1.5px; border-radius: 1.5px; background: var(--agent); opacity: .45; transition: opacity .2s, transform .2s; }
 .rp-mark.on { opacity: 1; transform: scaleY(1.5); }
 .rp-head { position: absolute; top: 1px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--fg); pointer-events: none; }
@@ -1563,10 +1570,10 @@ body:not(.side-nav) #view-groups .rt-gedit > .ehead { top: calc(var(--rt-ghead, 
 /* the days the routing history keeps: live, then each day, newest first */
 .rt-days, .rt-group-by { display: flex; gap: 4px; overflow-x: auto; padding: 0 2px 6px; scrollbar-width: none; }
 .rt-days::-webkit-scrollbar, .rt-group-by::-webkit-scrollbar { display: none; }
-.rt-day { flex: none; display: inline-flex; align-items: baseline; gap: 5px; font-size: 12px; color: var(--muted); padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: none; white-space: nowrap; }
+.rt-day { flex: none; display: inline-flex; align-items: baseline; gap: 5px; font-size: 12px; color: var(--muted); padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; corner-shape: round; background: none; white-space: nowrap; }
 .rt-day small { font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .rt-day:hover { color: var(--fg); }
-.rt-day.on { color: var(--fg); border-color: var(--fg); }
+.rt-day.on { color: var(--fg); border-color: var(--rt-active-edge, var(--fg-2)); background: var(--pill); }
 /* the days that fit, the rest under the last pill (#961) */
 .rt-days { overflow-x: hidden; }
 .rt-days .rt-day[hidden] { display: none; }
@@ -1596,10 +1603,10 @@ body:not(.side-nav) #view-groups .rt-gedit > .ehead { top: calc(var(--rt-ghead, 
 .ps-dst .ps-name { display: flex; align-items: baseline; }
 .ps-of { flex: none; max-width: 100%; overflow: var(--line-clip, hidden); min-width: 0; text-overflow: ellipsis; }
 .ps-dst .ps-name small { min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; }
-.ps-dst > i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.ps-dst > i { flex: none; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--green); }
 .ps-dst.bad > i { background: var(--red); -webkit-mask: var(--x-mark) center / contain no-repeat; mask: var(--x-mark) center / contain no-repeat; border-radius: 0; transform: scale(1.5); }
 .ps-dst.wait > i { background: var(--muted); }
-.ps-hub { position: relative; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--fg); background: var(--card); box-shadow: inset 0 0 0 1px var(--line), 0 1px 3px rgba(0, 0, 0, .08); }
+.ps-hub { position: relative; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; corner-shape: round; color: var(--fg); background: var(--card); box-shadow: inset 0 0 0 1px var(--line), 0 1px 3px rgba(0, 0, 0, .08); }
 .ps-hub svg { width: 24px; height: 24px; }
 .ps-hub.busy { animation: ps-ring 1.8s ease-out infinite; }
 @keyframes ps-ring { 0% { box-shadow: inset 0 0 0 1px var(--line), 0 0 0 0 color-mix(in srgb, var(--fg) 16%, transparent); } 70%, 100% { box-shadow: inset 0 0 0 1px var(--line), 0 0 0 7px transparent; } }
@@ -1682,7 +1689,7 @@ body:not(.side-nav) #view-groups .rt-gedit > .ehead { top: calc(var(--rt-ghead, 
 .rt-gsmart-text:not(:placeholder-shown) + .rt-gsmart-eg, .rt-gsmart-text:disabled + .rt-gsmart-eg { opacity: 0; }
 /* asks a click drafts at once */
 .rt-gsmart-ideas { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.rt-gsmart-idea { max-width: 100%; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg-2, var(--fg)); font: inherit; font-size: 12px; line-height: 1.4; text-align: left; cursor: pointer; overflow-wrap: anywhere; transition: background-color .15s ease, border-color .15s ease, transform .12s cubic-bezier(.23, 1, .32, 1); }
+.rt-gsmart-idea { max-width: 100%; padding: 4px 10px; border-radius: 999px; corner-shape: round; border: 1px solid var(--line); background: var(--card); color: var(--fg-2, var(--fg)); font: inherit; font-size: 12px; line-height: 1.4; text-align: left; cursor: pointer; overflow-wrap: anywhere; transition: background-color .15s ease, border-color .15s ease, transform .12s cubic-bezier(.23, 1, .32, 1); }
 @media (hover: hover) and (pointer: fine) {
   .rt-gsmart-idea:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
 }
@@ -1708,13 +1715,13 @@ li.rt-gsmart-ghost { position: absolute; box-sizing: border-box; margin: 0; list
 :is(.rt-gsmart-mem, li.rt-gsmart-ghost) .role { margin-left: auto; padding-left: 8px; flex: 0 1 auto; min-width: 0; color: var(--muted); text-align: right; overflow-wrap: anywhere; }
 /* Smart edit: a member the change adds, and one it drops */
 .rt-gsmart-mem ins.mn { text-decoration: none; }
-.rt-gsmart-mem li.add .mn::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 1px 7px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.rt-gsmart-mem li.add .mn::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 1px 7px; border-radius: 50%; corner-shape: round; background: var(--accent); vertical-align: middle; }
 .rt-gsmart-mem li.gone { color: var(--muted); }
 .rt-gsmart-mem li.gone > :first-child { opacity: .5; }
 .rt-gsmart-mem li.gone del { text-decoration-color: color-mix(in srgb, currentColor 70%, transparent); }
 .rt-gsmart-unmet { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; line-height: 1.45; color: var(--muted); }
 .rt-gsmart-unmet li { display: flex; gap: 8px; overflow-wrap: anywhere; }
-.rt-gsmart-unmet li::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--warn, #d9a43a); }
+.rt-gsmart-unmet li::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; corner-shape: round; background: var(--warn, #d9a43a); }
 /* Try on recent requests: the draft over the requests the history kept */
 .rt-gsmart-try { display: grid; gap: 6px; min-width: 0; font-size: 12px; }
 .rt-gsmart-try > .rt-gtry-go { justify-self: start; margin-left: -6px; }
@@ -1726,7 +1733,7 @@ li.rt-gsmart-ghost { position: absolute; box-sizing: border-box; margin: 0; list
 .rt-gplan-list { list-style: none; margin: 0; padding: 6px 10px; display: grid; gap: 1px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); font-size: 12.5px; }
 .rt-gplan-list li { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; }
 .rt-gplan-list li > :not(.mn, em) { flex: none; }
-.rt-gplan-list .dot { width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--faint); box-sizing: border-box; }
+.rt-gplan-list .dot { width: 6px; height: 6px; border-radius: 50%; corner-shape: round; border: 1.5px solid var(--faint); box-sizing: border-box; }
 .rt-gplan-list li.on .dot { border-color: var(--fg); background: var(--fg); }
 .rt-gplan-list .mn { min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
 .rt-gplan-list li.off .mn { color: var(--muted); }
@@ -1783,7 +1790,7 @@ li.rt-gsmart-ghost { position: absolute; box-sizing: border-box; margin: 0; list
 .rt-gsmart-missing { color: var(--red); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 /* what the draft under way is doing, and for how long */
 .rt-gsmart-busy { display: inline-flex; align-items: center; gap: 7px; flex: 0 1 auto; min-width: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
-.rt-gsmart-busy::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.6px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+.rt-gsmart-busy::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; corner-shape: round; border: 1.6px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
 .rt-gsmart-busy > span:first-child { min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; }
 .rt-gsmart-busy .sec { flex: none; font-variant-numeric: tabular-nums; opacity: .8; }
 .rt-gsmart-change .rt-gsmart-busy { max-width: 55%; }
@@ -1801,7 +1808,7 @@ li.rt-gsmart-ghost { position: absolute; box-sizing: border-box; margin: 0; list
 .rt-gimp-page { font-size: 12px; color: var(--accent); text-decoration: none; flex: none; }
 .rt-gimp-list { display: grid; gap: 2px; }
 .rt-gimp-m { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 26px; font-size: 12px; }
-.rt-gimp-m .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; }
+.rt-gimp-m .dot { width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--green); flex: none; }
 .rt-gimp-m.out .dot { background: var(--faint); }
 .rt-gimp-m .from { flex-shrink: 4; min-width: 0; max-width: 45%; color: var(--muted); font-family: var(--code-font, var(--code)); font-size: 11.5px; overflow: var(--line-clip, hidden); text-overflow: ellipsis; white-space: nowrap; }
 .rt-gimp-list .rt-ghist-row:first-child { border-top: 0; }
@@ -1860,7 +1867,7 @@ body.linux #view-gallery .rt-gal-head::before { -webkit-backdrop-filter: none; b
 .rt-gal-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; font-size: 11.5px; color: var(--muted); }
 .rt-gal-card .rt-gal-facts { margin-top: auto; padding-top: 4px; }
 .rt-gal-facts .here { display: inline-flex; align-items: center; gap: 6px; }
-.rt-gal-facts .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: none; }
+.rt-gal-facts .dot { width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--faint); flex: none; }
 .rt-gal-facts .here.some .dot { background: var(--amber); }
 .rt-gal-facts .here.all .dot { background: var(--green); }
 .rt-gal-facts .tag { margin-left: auto; }
@@ -1944,7 +1951,7 @@ button.rt-gal-sub[aria-expanded="true"] svg { transform: rotate(90deg); }
 .rt-gf .rt-wires path.live { animation-timing-function: steps(11); }
 .rt-gf-rows li { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 6px; padding: 7px 8px 7px 9px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: 12.5px; transition: border-color .2s ease, background-color .2s ease, opacity .3s ease; }
 .rt-gf:not(.sim) .rt-gf-rows li { cursor: pointer; }
-.rt-gf-rows .no { width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 10.5px; font-weight: calc(560 + var(--ui-shift, 0)); color: var(--muted); font-variant-numeric: tabular-nums; transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
+.rt-gf-rows .no { width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; corner-shape: round; border: 1px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 10.5px; font-weight: calc(560 + var(--ui-shift, 0)); color: var(--muted); font-variant-numeric: tabular-nums; transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
 .rt-gf-rows li > b { min-width: 0; font-weight: calc(500 + var(--ui-shift, 0)); overflow: var(--line-clip, hidden); text-overflow: ellipsis; white-space: nowrap; }
 .rt-gf-rows li > em { min-width: 0; max-width: 220px; display: flex; justify-content: flex-end; font-style: normal; font-size: 11.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rt-gf.sim .rt-gf-rows li > .rt-gf-mc { justify-self: start; }
@@ -1967,7 +1974,7 @@ button.rt-gal-sub[aria-expanded="true"] svg { transform: rotate(90deg); }
 .rt-gf.bars .bar { display: block; }
 .rt-gf-rows .bar > i { display: block; height: 100%; background: var(--muted); transform-origin: left; transition: transform .3s cubic-bezier(.23, 1, .32, 1), background-color .2s ease; }
 .rt-gf-rows li.on .bar > i { background: var(--fg); }
-.rt-gf-mc { display: inline-flex; align-items: center; gap: 6px; height: 22px; max-width: 100%; min-width: 0; box-sizing: border-box; padding: 0 9px 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 12px; color: var(--fg-2); white-space: nowrap; transition: border-color .2s ease, color .2s ease; }
+.rt-gf-mc { display: inline-flex; align-items: center; gap: 6px; height: 22px; max-width: 100%; min-width: 0; box-sizing: border-box; padding: 0 9px 0 6px; border: 1px solid var(--line); border-radius: 999px; corner-shape: round; background: var(--card); font-size: 12px; color: var(--fg-2); white-space: nowrap; transition: border-color .2s ease, color .2s ease; }
 .rt-gf-mc .ic, .rt-gf-mc .ic img, .rt-gf-mc .ic svg { width: 14px; height: 14px; flex: none; }
 .rt-gf-mc .mn { min-width: 0; overflow: var(--line-clip, hidden); text-overflow: ellipsis; }
 .rt-gf-mc.bare { padding-left: 9px; }
@@ -2000,7 +2007,7 @@ button.rt-gal-sub[aria-expanded="true"] svg { transform: rotate(90deg); }
 .rt-group .mem.rt-gupdate { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; white-space: normal; overflow: visible; }
 .rt-group .mem.rt-gupdate > span { flex: 0 1 auto; min-width: min(12em, 100%); overflow-wrap: normal; }
 .rt-group .mem.rt-gupdate > .acts { flex: none; min-width: 0; display: flex; gap: 4px; }
-.rt-gupdate .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
+.rt-gupdate .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
 .rt-gupdate button { padding: 0 4px; font-size: 12px; white-space: nowrap; flex: none; }
 /* Share…: its link, and what goes out; over its buttons, that another
    computer shared a newer version */
@@ -2008,7 +2015,7 @@ button.rt-gal-sub[aria-expanded="true"] svg { transform: rotate(90deg); }
 .rt-gshare-newer[hidden] { display: none; }
 .rt-gshare-newer > span:first-child { flex: 0 1 auto; min-width: min(12em, 100%); }
 .rt-gshare-newer > .acts { flex: none; display: flex; gap: 4px; }
-.rt-gshare-newer .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
+.rt-gshare-newer .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
 .rt-gshare-newer button { padding: 0 4px; font-size: 12px; white-space: nowrap; }
 /* one under the other: beside the text over it the JSON was cut off */
 .rt-gshare details.advanced .inner > * { grid-column: 1 / -1; }

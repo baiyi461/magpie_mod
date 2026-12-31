@@ -111,7 +111,7 @@
     // the width is the anchor's: a percentage on the image would size
     // the anchor to its natural width; the page's own link border goes
     "a[data-magpie-image],.ds-markdown a[data-magpie-image]:not(.ds-a){display:block;width:fit-content;max-width:min(100%,512px);margin:8px 0;border:0;padding:0;font-size:0;line-height:0;text-decoration:none}",
-    "a[data-magpie-image] img{display:block;max-width:100%;height:auto;border-radius:8px}",
+    "a[data-magpie-image] img{display:block;max-width:100%;height:auto;border-radius:8px;corner-shape:superellipse(1.25)}",
     "a[data-magpie-image=gone]{opacity:.6;pointer-events:none}",
     "a[data-magpie-image=gone] img{display:none}",
     "a[data-magpie-image] .mi-gone{font-size:13px;line-height:1.4}",
@@ -211,6 +211,7 @@
     // Windows Segoe UI / Microsoft YaHei (Kevin8 on Discord).
     "#magpie-model{position:fixed;top:12px;right:64px;z-index:2147483000;font:13px/20px system-ui,-apple-system,sans-serif;color-scheme:inherit}",
     "#magpie-model button{all:unset;box-sizing:border-box;cursor:pointer}",
+    "#magpie-model .mm-btn,#magpie-model .mm-item{corner-shape:superellipse(1.25)}#magpie-model .mm-menu{corner-shape:superellipse(1.5)}",
     "#magpie-model .mm-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:8px;max-width:260px;color:#3a3a3c;color:light-dark(#3a3a3c,#e5e5ea);background:transparent;transition:background-color .15s ease}",
     "#magpie-model .mm-btn span{line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     "#magpie-model .mm-btn .mm-by{flex:none;max-width:110px}",

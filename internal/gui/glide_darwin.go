@@ -74,6 +74,7 @@ static int tintPanel(void *w, int r, int g, int b, int a, int ms) {
 			tint.layer = [CALayer layer];
 			tint.wantsLayer = YES;
 			tint.layer.cornerRadius = 12;
+			if (@available(macOS 10.15, *)) tint.layer.cornerCurve = kCACornerCurveContinuous;
 			tint.layer.masksToBounds = YES;
 			tint.layer.backgroundColor = colour;
 			[host addSubview:tint positioned:NSWindowBelow relativeTo:web];
