@@ -320,6 +320,82 @@ func TestPageNamesItsLanguagesWords(t *testing.T) {
 	}
 }
 
+// mustWords asks wordsFor for name in lang and checks its body and hash.
+func mustWords(t *testing.T, name, lang string) wordsCut {
+	t.Helper()
+	w, ok := wordsFor(name, lang)
+	if !ok || len(w.body) == 0 {
+		t.Fatalf("%s in %s: no words", name, lang)
+	}
+	if want := wordsHash(w.body); w.hash != want {
+		t.Errorf("%s in %s: hash %s, want wordsHash(body) %s", name, lang, w.hash, want)
+	}
+	return w
+}
+
+// A words file cut for a page's language is kept: naming it in the page and
+// serving it read and cut the source once, not twice (in a release, unpacking
+// it twice). Only the language last asked for is kept, so a page in another
+// language doesn't grow the process's memory; a missing file, or English's
+// words.js, answers no words and leaves what is kept as it was.
+func TestWordsCutForAPageAreKept(t *testing.T) {
+	if !staticFixed {
+		t.Skip("a dev build's files change under it")
+	}
+	wordsKept.clear()
+	t.Cleanup(wordsKept.clear)
+	names := wordsFiles(t)
+	first := map[string][]byte{}
+	for _, name := range names {
+		a := mustWords(t, name, "zh")
+		b := mustWords(t, name, "zh")
+		if &a.body[0] != &b.body[0] || a.hash != b.hash {
+			t.Errorf("%s in zh was cut again for the same language", name)
+		}
+		first[name] = a.body
+	}
+	if a, b := mustWords(t, allWords, "zh"), mustWords(t, allWords, "zh"); &a.body[0] != &b.body[0] {
+		t.Errorf("%s in zh was cut again for the same language", allWords)
+	}
+	name := names[0]
+	if _, ok := wordsOf(name, "ja"); !ok {
+		t.Fatalf("%s in ja: no words", name)
+	}
+	for _, n := range names {
+		zh := mustWords(t, n, "zh")
+		if !bytes.Equal(zh.body, first[n]) {
+			t.Errorf("%s in zh changed after another language was cut", n)
+		}
+		if &zh.body[0] == &first[n][0] {
+			t.Errorf("%s in zh was kept beside the language asked for after it", n)
+		}
+	}
+	before := mustWords(t, name, "zh")
+	if _, ok := wordsFor("plugins/no-such/i18n.js", "ja"); ok {
+		t.Error("a missing words file answered words")
+	}
+	if _, ok := wordsFor(allWords, "en"); ok {
+		t.Error("words.js answered English, which the code says itself")
+	}
+	if after := mustWords(t, name, "zh"); &after.body[0] != &before.body[0] {
+		t.Errorf("%s in zh was cut again after a missing file was asked", name)
+	}
+	wordsKept.mu.Lock()
+	_, stored := wordsKept.files["plugins/no-such/i18n.js"]
+	lang := wordsKept.lang
+	wordsKept.mu.Unlock()
+	if stored || lang != "zh" {
+		t.Errorf("a missing words file was kept (%v) or changed the kept language to %q", stored, lang)
+	}
+	wordsKept.clear()
+	zh := mustWords(t, name, "zh")
+	if &zh.body[0] == &before.body[0] {
+		t.Errorf("%s in zh was still kept after clear", name)
+	} else if !bytes.Equal(zh.body, before.body) {
+		t.Errorf("%s in zh changed after clear", name)
+	}
+}
+
 func TestWordsEndMakesNoString(t *testing.T) {
 	word := []byte("    \"Add a provider\": \"" + strings.Repeat("Anbieter hinzufügen ", 40) + "\",\n")
 	for l, want := range map[string]bool{"  },\n": true, "  }\n": true, "  },\r\n": true, "  }": true, string(word): false, "  }, x\n": false, "    },\n": false, "\n": false} {

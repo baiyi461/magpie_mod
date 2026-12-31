@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -201,6 +202,56 @@ func TestPageLoadUnpacksNoScriptToNameIt(t *testing.T) {
 	}
 	if n > words+1 {
 		t.Fatalf("a page load unpacked %d files, want at most the page and its %d words files", n, words)
+	}
+}
+
+// A page load cuts each words file to the page's language once, and the
+// words requests that follow are served from that cut: no large words file
+// is unpacked again (without the cache each was unpacked twice).
+func TestPageWordsUnpackOnce(t *testing.T) {
+	wordsKept.clear()
+	staticSums.Clear()
+	t.Cleanup(func() {
+		wordsKept.clear()
+		staticSums.Clear()
+	})
+	letGoAssets()
+	h := revalidated(http.FileServer(http.FS(staticFS())))
+	assets.mu.Lock()
+	before := assets.unpacked
+	assets.mu.Unlock()
+	page := packedGet(h, "/?locale=zh")
+	if page.Code != 200 {
+		t.Fatalf("the page: %d, %d bytes", page.Code, page.Body.Len())
+	}
+	assets.mu.Lock()
+	load := assets.unpacked - before
+	assets.mu.Unlock()
+	words := 0
+	fs.WalkDir(staticFS(), ".", func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && isWords(p) {
+			words++
+		}
+		return nil
+	})
+	refs := regexp.MustCompile(`src="((?:[A-Za-z0-9_.-]+/)*i18n\.js\?v=[0-9a-f]+&l=zh)"`).FindAllStringSubmatch(page.Body.String(), -1)
+	if len(refs) != words || words < 7 {
+		t.Fatalf("the page names %d words files, %d in the tree", len(refs), words)
+	}
+	if load > words+1 {
+		t.Fatalf("the page load unpacked %d files, want at most the page and its %d words files", load, words)
+	}
+	for _, m := range refs {
+		rec := packedGet(h, "/"+m[1])
+		if rec.Code != 200 || rec.Body.Len() == 0 {
+			t.Errorf("%s: %d, %d bytes", m[1], rec.Code, rec.Body.Len())
+		}
+	}
+	assets.mu.Lock()
+	served := assets.unpacked - before - load
+	assets.mu.Unlock()
+	if served != 0 {
+		t.Errorf("serving the page's %d words files after the page load unpacked %d files again", len(refs), served)
 	}
 }
 

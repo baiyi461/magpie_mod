@@ -170,6 +170,14 @@ two more beside them, with every quote, name and space of the file doubled too.
 A build that isn't a release (`make build`, the tests) serves the scripts and
 stylesheets as they are in the tree.
 
+The cut words are kept in `wordsKept` (`wordsFor` in `onelang.go`) for the
+language last asked for when the UI's files never change (`staticFixed`, a
+release or test build): a page load names its words files and then serves them
+from that one cut, so each is cut and, in a release, unpacked once rather than
+twice. One language is 1.5 to 2.4 MB of cut words, so a page asking in another
+language replaces the kept one; a build whose files change (`make dev`) cuts
+every request afresh.
+
 ### What the window's page leaves for later
 
 The Library's and Routing's scripts are the two largest a page of the window

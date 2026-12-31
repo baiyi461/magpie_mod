@@ -152,6 +152,70 @@ func blockOf(src []byte, lang string) []byte {
 // the words at two bytes a character beside the bytes as they came, 3.4 MB of
 // Chinese for the 1.8 MB of them in ASCII.
 func wordsOf(name, lang string) ([]byte, bool) {
+	w, ok := wordsFor(name, lang)
+	return w.body, ok
+}
+
+// wordsCut is wordsOf's cut file and its hash, kept for the language last
+// asked for when the page's files never change (staticFixed): a page load
+// cuts every words file once to name it in the page and again to serve it,
+// and in a release unpacks each one bigger than keptUnder twice (the page's
+// scripts and styles are not the only files that big). One language is 1.5
+// to 2.4 MB of cut words, so only the last one asked for is kept. body is
+// shared by every caller and must not be changed. A build whose files change
+// (make dev) cuts each request afresh.
+type wordsCut struct {
+	body []byte
+	hash string
+}
+
+type wordsCache struct {
+	mu    sync.Mutex
+	lang  string
+	files map[string]wordsCut
+}
+
+var wordsKept wordsCache
+
+func (c *wordsCache) clear() {
+	c.mu.Lock()
+	c.lang, c.files = "", nil
+	c.mu.Unlock()
+}
+
+func wordsFor(name, lang string) (wordsCut, bool) {
+	if staticFixed {
+		wordsKept.mu.Lock()
+		if wordsKept.lang == lang {
+			if w, ok := wordsKept.files[name]; ok {
+				wordsKept.mu.Unlock()
+				return w, true
+			}
+		}
+		wordsKept.mu.Unlock()
+	}
+	b, ok := wordsRaw(name, lang)
+	if !ok {
+		return wordsCut{}, false
+	}
+	w := wordsCut{body: b, hash: wordsHash(b)}
+	if staticFixed {
+		wordsKept.mu.Lock()
+		if wordsKept.lang != lang {
+			wordsKept.lang, wordsKept.files = lang, map[string]wordsCut{}
+		}
+		if old, ok := wordsKept.files[name]; ok {
+			w = old
+		} else {
+			wordsKept.files[name] = w
+		}
+		wordsKept.mu.Unlock()
+	}
+	return w, true
+}
+
+// wordsRaw cuts a words file for wordsOf from the page's own files.
+func wordsRaw(name, lang string) ([]byte, bool) {
 	if name != allWords {
 		b, err := fs.ReadFile(staticFS(), name)
 		if err != nil {
@@ -187,11 +251,11 @@ var wordsFile = lazyre.New(`src="((?:[A-Za-z0-9_.-]+/)*i18n\.js)"`)
 func spokenPage(page []byte, lang string) []byte {
 	return wordsFile.ReplaceAllFunc(page, func(m []byte) []byte {
 		name := string(m[len(`src="`) : len(m)-1])
-		b, ok := wordsOf(name, lang)
+		w, ok := wordsFor(name, lang)
 		if !ok {
 			return m
 		}
-		return []byte(`src="` + name + "?v=" + wordsHash(b) + "&l=" + lang + `"`)
+		return []byte(`src="` + name + "?v=" + w.hash + "&l=" + lang + `"`)
 	})
 }
 
@@ -214,16 +278,15 @@ func serveWords(rw http.ResponseWriter, r *http.Request, name string) bool {
 	if lang == "" {
 		return false
 	}
-	b, ok := wordsOf(name, lang)
+	w, ok := wordsFor(name, lang)
 	if !ok {
 		return false
 	}
-	hash := wordsHash(b)
-	rw.Header().Set("ETag", `"`+hash+`"`)
+	rw.Header().Set("ETag", `"`+w.hash+`"`)
 	rw.Header().Set("Cache-Control", "no-cache")
-	if q.Get("v") == hash {
+	if q.Get("v") == w.hash {
 		rw.Header().Set("Cache-Control", "max-age=31536000, immutable")
 	}
-	http.ServeContent(rw, r, name, time.Time{}, bytes.NewReader(b))
+	http.ServeContent(rw, r, name, time.Time{}, bytes.NewReader(w.body))
 	return true
 }
