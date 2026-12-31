@@ -18,14 +18,12 @@ func TestDockerImageHasWhatItBuildsFrom(t *testing.T) {
 		t.Fatal(err)
 	}
 	ignore := string(b)
-	if strings.Contains(ignore, "**") {
-		t.Fatal("dockerIgnores doesn't read the ** in .dockerignore")
-	}
 	root, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if root, err = filepath.EvalSymlinks(root); err != nil {
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
 		t.Fatal(err)
 	}
 
@@ -47,8 +45,11 @@ func TestDockerImageHasWhatItBuildsFrom(t *testing.T) {
 			continue
 		}
 		// A module's own files are in the module cache, not in the tree.
-		if rel, err := filepath.Rel(root, f); err == nil && filepath.IsLocal(rel) {
-			files = append(files, filepath.ToSlash(rel))
+		for _, base := range []string{root, realRoot} {
+			if rel, err := filepath.Rel(base, f); err == nil && filepath.IsLocal(rel) {
+				files = append(files, filepath.ToSlash(rel))
+				break
+			}
 		}
 	}
 	if len(files) < 500 {
@@ -80,7 +81,8 @@ func TestDockerIgnores(t *testing.T) {
 }
 
 // dockerIgnores is whether a .dockerignore leaves file out: the last line
-// that names it, or a folder it is in, decides. It doesn't read "**".
+// that names it, or a folder it is in, decides. A ** path component matches
+// any number of folders, as Docker reads it.
 func dockerIgnores(ignore, file string) bool {
 	out := false
 	for l := range strings.Lines(ignore) {
@@ -91,12 +93,53 @@ func dockerIgnores(ignore, file string) bool {
 		pat, keep := strings.CutPrefix(l, "!")
 		pat = strings.Trim(pat, "/")
 		for p := file; p != "."; p = path.Dir(p) {
-			ok, err := path.Match(pat, p)
-			if ok || err != nil {
+			if matchDockerIgnore(pat, p) {
 				out = !keep
 				break
 			}
 		}
 	}
 	return out
+}
+
+func matchDockerIgnore(pat, name string) bool {
+	ps := strings.Split(pat, "/")
+	ns := strings.Split(name, "/")
+	var match func(int, int) bool
+	match = func(i, j int) bool {
+		if i == len(ps) {
+			return j == len(ns)
+		}
+		if ps[i] == "**" {
+			for k := j; k <= len(ns); k++ {
+				if match(i+1, k) {
+					return true
+				}
+			}
+			return false
+		}
+		if j == len(ns) {
+			return false
+		}
+		ok, err := path.Match(ps[i], ns[j])
+		return (ok || err != nil) && match(i+1, j+1)
+	}
+	return match(0, 0)
+}
+
+func TestDockerIgnoresGlobstar(t *testing.T) {
+	const ignore = "**/*_test.go\n**/testdata\n!internal/agent/testdata/keep.go\n"
+	for f, want := range map[string]bool{
+		"main_test.go":                       true,
+		"internal/agent/foo_test.go":         true,
+		"internal/agent/testdata/a.json":     true,
+		"internal/agent/testdata/keep.go":    false,
+		"internal/agent/testdata/sub/b.json": true,
+		"internal/agent/main.go":             false,
+		"internal/testing/foo.go":            false,
+	} {
+		if got := dockerIgnores(ignore, f); got != want {
+			t.Errorf("dockerIgnores(%s) = %v, want %v", f, got, want)
+		}
+	}
 }

@@ -10,3 +10,26 @@ build
 magpie.app
 /*.md
 .DS_Store
+# Not inputs to the image's build: local tooling, docs, tests and fixtures.
+# plugins/ stays: its Go packages are imported by the binary.
+.agents
+.agents-anywhere
+.leandeps
+.overlay
+magpie
+magpie.exe
+docs
+native
+internal/gui/tests
+**/*_test.go
+**/testdata
+# The release packers write these in place; the image build embeds the trees.
+rsrc_windows_*.syso
+internal/update/launcher-*.com
+internal/helperexe/helper.bin
+internal/helperexe/helper.sum
+internal/conptypair/amd64
+internal/conptypair/arm64
+internal/gui/assets.zip
+internal/*/*.json.gz
+internal/gateway/chatpage/chat-demo.packed.zip
